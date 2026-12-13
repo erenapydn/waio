@@ -49,6 +49,8 @@ label{display:block;font-size:12px;color:var(--mu);margin:10px 0 4px}
 .r:hover{background:var(--sf2)}.r .l{flex:1}
 .lg{position:fixed;inset:0;background:var(--bg);display:none;align-items:flex-start;justify-content:center;padding:8vh 14px;overflow:auto;z-index:30}.lg.on{display:flex}
 .gr{cursor:pointer}.sub td{background:var(--sf2);font-size:13px}
+.toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 12px);transform:translateX(-50%);max-width:92vw;background:var(--tx);color:var(--bg);padding:10px 16px;border-radius:10px;z-index:40;display:none;font-size:14px}.toast.on{display:block}
+.bd{background:var(--dn);color:#fff;border-radius:99px;padding:0 6px;font-size:11px;margin-left:4px}
 .ft{margin-top:16px;font-size:12px;color:var(--mu)}
 .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .note{font-size:12px;color:var(--mu);margin-top:8px}
@@ -60,6 +62,7 @@ label{display:block;font-size:12px;color:var(--mu);margin:10px 0 4px}
 <header>
  <div class="logo">WAIO<small>WAllInOne · tüm piyasalar tek ekranda</small></div>
  <div class="sp"></div>
+ <button class="chip" id="bell" onclick="openAl()" aria-label="Uyarılar">🔔<span id="bc"></span></button>
  <span class="live" id="who"></span>
  <button class="chip" onclick="logout()">Çıkış</button>
  <button class="chip" onclick="openSet()">API</button>
@@ -70,6 +73,7 @@ label{display:block;font-size:12px;color:var(--mu);margin:10px 0 4px}
 <main id="v"></main>
 <p class="ft">Kripto fiyatları Binance ve CoinGecko, ABD hisseleri Finnhub ile canlıdır. Borsa İstanbul şimdilik simülasyondur (simüle yazan her şey gerçek veri değildir). Portföy verileri bu tarayıcıda saklanır.</p>
 </div>
+<div class="toast" id="toast" role="status"></div>
 <div class="lg" id="lg"><div class="md" id="lgc" style="max-width:380px"></div></div>
 <div class="ov" id="ov" onclick="if(event.target===this)closeM()"><div class="md" id="md"></div></div>
 <script>
@@ -90,11 +94,11 @@ S.cg={};let KEY='';try{KEY=localStorage.getItem('waio_fh')||''}catch(e){}
 let CU=null;
 const sv=()=>{if(!CU)return;try{localStorage.setItem('waio_d:'+CU,JSON.stringify(S))}catch(e){}};
 function loadUser(u){CU=u;let d={};try{d=JSON.parse(localStorage.getItem('waio_d:'+u)||'{}')}catch(e){}
- S=Object.assign({hold:[],fut:[],cur:'USD',cg:{}},d);S.cg=S.cg||{};
+ S=Object.assign({hold:[],fut:[],cur:'USD',cg:{},alerts:[],alKey:{},thr:5},d);S.cg=S.cg||{};
  Object.keys(S.cg).forEach(k=>{const c=S.cg[k];if(!A[k])A[k]={id:k,s:c.s,n:c.n,t:'c',ch:c.ch,cg:c.cg,p:0,o:0,i:99}});
  S.hold=(S.hold||[]).filter(x=>A[x.id]);S.fut=(S.fut||[]).filter(x=>A[x.id]);
  tab='m';flt='all';document.getElementById('lg').classList.remove('on');document.querySelector('.w').style.display='';
- document.getElementById('who').textContent=u;draw();cgPoll()}
+ document.getElementById('who').textContent=u;draw();updBell();cgPoll()}
 const f=n=>Math.abs(n)>=1000?n.toLocaleString('en-US',{maximumFractionDigits:2}):Math.abs(n)>=1?n.toFixed(2):n.toFixed(4);
 const u=(a,v)=>a.t==='b'?v/RATE:v;
 const M=v=>(v<0?'-':'')+(S.cur==='USD'?'$':'₺')+f(Math.abs(S.cur==='USD'?v:v*RATE));
@@ -214,7 +218,7 @@ function save(){
   S.hold.push({id:a.id,q,c,sd,t:Date.now()});tab='w'}
  sv();closeM();draw()
 }
-setInterval(()=>{Object.values(A).forEach(a=>{if(!a.live&&a.p)a.p*=1+(Math.random()-.5)*.003});if(!document.getElementById('ov').classList.contains('on'))draw()},1500);
+setInterval(()=>{Object.values(A).forEach(a=>{if(!a.live&&a.p)a.p*=1+(Math.random()-.5)*.003});chkAl();if(!document.getElementById('ov').classList.contains('on'))draw()},1500);
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeM()});
 const SKIP=new Set(['bitcoin','ethereum','binancecoin','solana','ripple','dogecoin','dogwifcoin']);
 async function cgTop(){
@@ -227,6 +231,32 @@ async function cgTop(){
   topOK=true
  }catch(e){}
 }
+let tt=0;function toast(m){const t=document.getElementById('toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),8000)}
+function updBell(){const n=(S.alerts||[]).filter(a=>!a.r).length,b=document.getElementById('bc');if(b)b.innerHTML=n?`<span class="bd">${n}</span>`:''}
+function chkAl(){
+ if(!CU)return;
+ const th=S.thr||5,ids=new Set(grp().filter(g=>g.q>0).map(g=>g.id));S.fut.forEach(x=>ids.add(x.id));
+ const msgs=[],dk=new Date().toDateString();
+ ids.forEach(id=>{const a=A[id];if(!a||!a.live||!a.p||!a.o)return;const c=ch(a);if(Math.abs(c)<=th)return;
+  const key=dk+(c>0?'up':'dn');if(S.alKey[id]===key)return;S.alKey[id]=key;
+  S.alerts.unshift({id,s:a.s,n:a.n,c,p:P(a),t:Date.now(),r:0});
+  msgs.push(`${a.s} ${c>0?'yükseldi':'düştü'}: ${pc(c)}`);
+  try{if(window.Notification&&Notification.permission==='granted')new Notification('WAIO uyarısı',{body:`${a.s} 24 saatte ${pc(c)} (${P(a)})`})}catch(e){}});
+ if(msgs.length){S.alerts=S.alerts.slice(0,50);sv();toast('Uyarı: '+msgs.join(' · ')+' (24s)')}
+ renderAl();updBell()
+}
+function renderAl(){const el=document.getElementById('all');if(!el)return;S.alerts.forEach(a=>a.r=1);
+ el.innerHTML=S.alerts.length?S.alerts.map(a=>`<div class="r" style="cursor:default"><div class="l"><span class="sy">${a.s}</span> <span class="nm">${a.n}</span><div class="nm">${new Date(a.t).toLocaleString('tr-TR')}</div></div><div class="${cl(a.c)}">${a.c>0?'▲':'▼'} ${pc(a.c)}<div class="nm">${a.p}</div></div></div>`).join(''):'<div class="em">Henüz uyarı yok.</div>';
+ updBell()}
+function openAl(){document.getElementById('ov').classList.add('on');
+ document.getElementById('md').innerHTML=`<h3>Uyarılar</h3><div class="nm">Cüzdanınızdaki ve vadeli pozisyonlarınızdaki varlıklar 24 saatte aşağıdaki yüzdeden fazla yükselir veya düşerse burada görünür. Her varlık için günde yön başına bir kez uyarılır. Borsa İstanbul şimdilik simülasyon olduğu için uyarı vermez.</div>
+ <label for="th">Uyarı eşiği (±%)</label><input id="th" type="number" min="0.5" step="0.5" value="${S.thr}" onchange="setThr(this.value)">
+ <div class="rs" id="all"></div>
+ <div style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap"><button class="btn g" onclick="askN()">Tarayıcı bildirimi aç</button><span class="sp"></span><button class="btn g" onclick="clrAl()">Temizle</button><button class="btn" onclick="closeM()">Kapat</button></div>`;
+ renderAl()}
+function setThr(x){const v=parseFloat(x);if(v>0){S.thr=v;sv();chkAl()}}
+function clrAl(){S.alerts=[];sv();renderAl()}
+function askN(){if(!window.Notification)return toast('Bu tarayıcı bildirimleri desteklemiyor.');Notification.requestPermission().then(p=>toast(p==='granted'?'Tarayıcı bildirimleri açıldı. Site açıkken gelir.':'Bildirim izni verilmedi.'))}
 const BN={btc:'BTCUSDT',eth:'ETHUSDT',bnb:'BNBUSDT',sol:'SOLUSDT',xrp:'XRPUSDT',doge:'DOGEUSDT','wif-sol':'WIFUSDT'};
 const bk=sy=>Object.keys(BN).find(k=>BN[k]===sy);
 async function binanceInit(){try{const d=await (await fetch('https://api.binance.com/api/v3/ticker/24hr?symbols='+encodeURIComponent(JSON.stringify(Object.values(BN))))).json();d.forEach(x=>{const a=A[bk(x.symbol)];if(a){a.p=+x.lastPrice;a.o=+x.openPrice;a.live=1}});connectWS()}catch(e){}}
