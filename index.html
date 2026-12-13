@@ -47,6 +47,7 @@ label{display:block;font-size:12px;color:var(--mu);margin:10px 0 4px}
 .rs{max-height:46vh;overflow:auto;margin-top:8px}
 .r{display:flex;align-items:center;gap:10px;padding:9px 8px;border-radius:8px;cursor:pointer}
 .r:hover{background:var(--sf2)}.r .l{flex:1}
+.lg{position:fixed;inset:0;background:var(--bg);display:none;align-items:flex-start;justify-content:center;padding:8vh 14px;overflow:auto;z-index:30}.lg.on{display:flex}
 .ft{margin-top:16px;font-size:12px;color:var(--mu)}
 .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .note{font-size:12px;color:var(--mu);margin-top:8px}
@@ -58,6 +59,8 @@ label{display:block;font-size:12px;color:var(--mu);margin:10px 0 4px}
 <header>
  <div class="logo">WAIO<small>WAllInOne · tüm piyasalar tek ekranda</small></div>
  <div class="sp"></div>
+ <span class="live" id="who"></span>
+ <button class="chip" onclick="logout()">Çıkış</button>
  <button class="chip" onclick="openSet()">API</button>
  <button class="chip" id="cur" onclick="setCur()">USD</button>
  <div class="live"><i></i>Canlı (simülasyon)</div>
@@ -66,6 +69,7 @@ label{display:block;font-size:12px;color:var(--mu);margin:10px 0 4px}
 <main id="v"></main>
 <p class="ft">Kripto fiyatları Binance ve CoinGecko, ABD hisseleri Finnhub ile canlıdır. Borsa İstanbul şimdilik simülasyondur (simüle yazan her şey gerçek veri değildir). Portföy verileri bu tarayıcıda saklanır.</p>
 </div>
+<div class="lg" id="lg"><div class="md" id="lgc" style="max-width:380px"></div></div>
 <div class="ov" id="ov" onclick="if(event.target===this)closeM()"><div class="md" id="md"></div></div>
 <script>
 const RATE=40;
@@ -80,11 +84,14 @@ const R=[
 const A={};R.forEach((r,i)=>A[r[0]]={id:r[0],s:r[1],n:r[2],t:r[3],ch:r[4],p:r[5],o:r[5]*(1+(Math.random()-.5)*.06),i});
 const TN={c:'Kripto',b:'BIST',s:'S&P 500',n:'Nasdaq'};
 let S={hold:[],fut:[],cur:'USD'},tab='m',flt='all',pend=null,mode='hold';
-try{const j=localStorage.getItem('waio');if(j)S=Object.assign(S,JSON.parse(j))}catch(e){}
-S.cg=S.cg||{};Object.keys(S.cg).forEach(k=>{const c=S.cg[k];A[k]={id:k,s:c.s,n:c.n,t:'c',ch:c.ch,cg:c.cg,p:0,o:0,i:99}});
-let KEY='';try{KEY=localStorage.getItem('waio_fh')||''}catch(e){}
-if(!S.hold.length&&!S.fut.length){S.hold=[{id:'btc',q:0.25,c:82000},{id:'sol',q:40,c:150},{id:'thyao',q:100,c:270},{id:'nvda',q:12,c:120}];S.fut=[{id:'eth',side:'L',lev:10,e:3300,m:500}]}
-const sv=()=>{try{localStorage.setItem('waio',JSON.stringify(S))}catch(e){}};
+S.cg={};let KEY='';try{KEY=localStorage.getItem('waio_fh')||''}catch(e){}
+let CU=null;
+const sv=()=>{if(!CU)return;try{localStorage.setItem('waio_d:'+CU,JSON.stringify(S))}catch(e){}};
+function loadUser(u){CU=u;let d={};try{d=JSON.parse(localStorage.getItem('waio_d:'+u)||'{}')}catch(e){}
+ S=Object.assign({hold:[],fut:[],cur:'USD',cg:{}},d);S.cg=S.cg||{};
+ Object.keys(S.cg).forEach(k=>{const c=S.cg[k];if(!A[k])A[k]={id:k,s:c.s,n:c.n,t:'c',ch:c.ch,cg:c.cg,p:0,o:0,i:99}});
+ tab='m';flt='all';document.getElementById('lg').classList.remove('on');document.querySelector('.w').style.display='';
+ document.getElementById('who').textContent=u;draw();cgPoll()}
 const f=n=>Math.abs(n)>=1000?n.toLocaleString('en-US',{maximumFractionDigits:2}):Math.abs(n)>=1?n.toFixed(2):n.toFixed(4);
 const u=(a,v)=>a.t==='b'?v/RATE:v;
 const M=v=>(v<0?'-':'')+(S.cur==='USD'?'$':'₺')+f(Math.abs(S.cur==='USD'?v:v*RATE));
@@ -194,7 +201,49 @@ async function stockPoll(){if(!KEY)return;for(const a of Object.values(A).filter
 function openSet(){document.getElementById('ov').classList.add('on');document.getElementById('md').innerHTML=`<h3>Canlı veri ayarları</h3><div class="nm">Kripto fiyatları anahtarsız çalışır. ABD hisseleri için ücretsiz bir Finnhub API anahtarı girin (finnhub.io).</div><label for="fk">Finnhub API anahtarı</label><input id="fk" value="${E(KEY)}" autocomplete="off"><div style="display:flex;gap:8px;margin-top:14px"><span class="sp"></span><button class="btn g" onclick="closeM()">Kapat</button><button class="btn" onclick="setKey()">Kaydet</button></div>`}
 function setKey(){KEY=document.getElementById('fk').value.trim();try{localStorage.setItem('waio_fh',KEY)}catch(e){}closeM();stockPoll()}
 binanceInit();cgPoll();stockPoll();setInterval(cgPoll,60000);setInterval(stockPoll,30000);
-draw();
+const enc=new TextEncoder();
+const b64=b=>btoa(String.fromCharCode(...new Uint8Array(b)));
+const unb=x=>Uint8Array.from(atob(x),c=>c.charCodeAt(0));
+async function hashPw(pw,salt){const k=await crypto.subtle.importKey('raw',enc.encode(pw),'PBKDF2',false,['deriveBits']);return b64(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt,iterations:150000},k,256))}
+function users(){try{return JSON.parse(localStorage.getItem('waio_users')||'{}')}catch(e){return{}}}
+let regMode=false;
+function drawAuth(){document.getElementById('lgc').innerHTML=`<div class="logo" style="font-size:28px;text-align:center">WAIO<small>WAllInOne</small></div>
+<div class="chips" style="justify-content:center;margin:16px 0 4px"><button class="chip ${regMode?'':'on'}" onclick="regMode=false;drawAuth()">Giriş yap</button><button class="chip ${regMode?'on':''}" onclick="regMode=true;drawAuth()">Hesap oluştur</button></div>
+<label for="au">Kullanıcı adı</label><input id="au" autocomplete="username" autocapitalize="none">
+<label for="ap">Şifre</label><input id="ap" type="password" autocomplete="${regMode?'new-password':'current-password'}">
+${regMode?'<label for="ap2">Şifre (tekrar)</label><input id="ap2" type="password" autocomplete="new-password">':''}
+<label style="display:flex;gap:8px;align-items:center;margin-top:12px;font-size:14px;color:var(--tx)"><input id="ar" type="checkbox" style="width:auto"> Beni hatırla</label>
+<div class="dn" id="ae" role="alert" style="min-height:20px;margin-top:8px;font-size:13px"></div>
+<button class="btn" style="width:100%;margin-top:6px" onclick="submitAuth()">${regMode?'Hesap oluştur':'Giriş yap'}</button>
+<p class="note">Hesaplar şimdilik yalnızca bu cihazdaki tarayıcıda saklanır. Başka cihazda aynı hesapla giriş yapılamaz.</p>`;
+ document.getElementById('au').focus()}
+function showAuth(){document.querySelector('.w').style.display='none';closeM();document.getElementById('lg').classList.add('on');drawAuth()}
+async function submitAuth(){
+ const u=document.getElementById('au').value.trim().toLowerCase(),p=document.getElementById('ap').value,rm=document.getElementById('ar').checked,er=document.getElementById('ae');
+ const fail=m=>{er.textContent=m};
+ if(!window.crypto||!crypto.subtle)return fail('Güvenli giriş için sayfanın https ile açılması gerekir.');
+ if(!/^[a-z0-9_.-]{3,24}$/.test(u))return fail('Kullanıcı adı 3-24 karakter olmalı (harf, rakam, _ . -).');
+ if(p.length<6)return fail('Şifre en az 6 karakter olmalı.');
+ try{
+  const us=users();
+  if(regMode){
+   if(us[u])return fail('Bu kullanıcı adı alınmış.');
+   if(p!==document.getElementById('ap2').value)return fail('Şifreler aynı değil.');
+   const salt=crypto.getRandomValues(new Uint8Array(16));
+   us[u]={s:b64(salt),h:await hashPw(p,salt)};
+   localStorage.setItem('waio_users',JSON.stringify(us));
+  }else if(!us[u]||await hashPw(p,unb(us[u].s))!==us[u].h)return fail('Kullanıcı adı veya şifre hatalı.');
+  localStorage.removeItem('waio_sess');sessionStorage.removeItem('waio_sess');
+  (rm?localStorage:sessionStorage).setItem('waio_sess',u);
+ }catch(e){return fail('Tarayıcı depolaması kapalı veya dolu.')}
+ loadUser(u)
+}
+function logout(){try{localStorage.removeItem('waio_sess');sessionStorage.removeItem('waio_sess')}catch(e){}
+ CU=null;S={hold:[],fut:[],cur:'USD',cg:{}};Object.keys(A).filter(k=>k.startsWith('cg:')).forEach(k=>delete A[k]);showAuth()}
+document.getElementById('lgc').addEventListener('keydown',e=>{if(e.key==='Enter')submitAuth()});
+let su=null;try{su=localStorage.getItem('waio_sess')||sessionStorage.getItem('waio_sess')}catch(e){}
+if(su&&users()[su])loadUser(su);else showAuth();
+
 </script>
 </body>
 </html>
