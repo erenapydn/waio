@@ -51,6 +51,7 @@ label{display:block;font-size:12px;color:var(--mu);margin:10px 0 4px}
 .gr{cursor:pointer}.sub td{background:var(--sf2);font-size:13px}
 .toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 12px);transform:translateX(-50%);max-width:92vw;background:var(--tx);color:var(--bg);padding:10px 16px;border-radius:10px;z-index:40;display:none;font-size:14px}.toast.on{display:block}
 .bd{background:var(--dn);color:#fff;border-radius:99px;padding:0 6px;font-size:11px;margin-left:4px}
+.sh{cursor:pointer;user-select:none}.sh:hover{color:var(--tx)}
 .ft{margin-top:16px;font-size:12px;color:var(--mu)}
 .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .note{font-size:12px;color:var(--mu);margin-top:8px}
@@ -128,17 +129,21 @@ function grp(){const g={};S.hold.forEach((x,i)=>{const o=g[x.id]=g[x.id]||{id:x.
  if(x.sd==='S'){const sq=Math.min(x.q,o.q),ac=o.q?o.cost/o.q:0,r=(x.c-ac)*sq;o.rl+=r;o.cost-=ac*sq;o.q-=sq;o.tx.push({x,i,r,sq})}
  else{o.q+=x.q;o.cost+=x.q*x.c;o.tx.push({x,i})}});
  return Object.values(g).map(o=>{if(o.q<1e-9){o.q=0;o.cost=0}return o})}
+let ws={k:'v',d:-1};
+function sortG(l){const k=ws.k,d=ws.d;return l.map(g=>{const a=A[g.id],ac=g.q?u(a,g.cost/g.q):0,v=u(a,a.p)*g.q;return{g,m:{s:a.s,q:g.q,ac,p:u(a,a.p),c:ch(a),v,k:v-ac*g.q}}}).sort((x,y)=>k==='s'?d*x.m.s.localeCompare(y.m.s):d*(x.m[k]-y.m[k])).map(o=>o.g)}
+function setWs(k){ws=ws.k===k?{k,d:-ws.d}:{k,d:k==='s'?1:-1};draw()}
 function tg(id){openR[id]=!openR[id];draw()}
 function sellAsset(id){mode='hold';pend=null;document.getElementById('ov').classList.add('on');pick(id,'S')}
 function viewW(){
  let tv=0,tc=0,td=0,tr=0;
- const rows=grp().map(g=>{const a=A[g.id],ac=g.q?g.cost/g.q:0,v=u(a,a.p)*g.q,c=u(a,ac)*g.q,d=v-v/(1+ch(a)/100),rl=u(a,g.rl),n=g.tx.length,op=openR[g.id],cu=a.t==='b'?'₺':'$';tv+=v;tc+=c;td+=d;tr+=rl;
+ const rows=sortG(grp()).map(g=>{const a=A[g.id],ac=g.q?g.cost/g.q:0,v=u(a,a.p)*g.q,c=u(a,ac)*g.q,d=v-v/(1+ch(a)/100),rl=u(a,g.rl),n=g.tx.length,op=openR[g.id],cu=a.t==='b'?'₺':'$';tv+=v;tc+=c;td+=d;tr+=rl;
   let h=`<tr${n>1?` class="gr" onclick="tg('${g.id}')"`:''}><td><span class="sy">${a.s}</span>${tag(a)}${g.q?` <button class="chip" style="padding:2px 10px;font-size:12px" onclick="event.stopPropagation();sellAsset('${g.id}')">Sat</button>`:''}<div class="nm">${a.n}${n>1?` · ${n} işlem`:''}</div></td><td>${f(g.q)}</td><td>${g.q?cu+f(ac):'—'}</td><td>${P(a)}</td><td class="${cl(ch(a))}">${pc(ch(a))}</td><td>${M(v)}</td><td>${g.q?`<span class="${cl(v-c)}">${sig(v-c)}</span><div class="nm ${cl(v-c)}">${pc(c?(v/c-1)*100:0)}</div>`:'<span class="nm">Kapalı</span>'}${g.rl?`<div class="nm ${cl(rl)}">Gerçekleşen ${sig(rl)}</div>`:''}</td><td>${n>1?(op?'▾':'▸'):`<button class="x" aria-label="Sil" onclick="del('hold',${g.tx[0].i})">✕</button>`}</td></tr>`;
   if(n>1&&op)g.tx.forEach((t,j)=>{const sl=t.x.sd==='S',vt=u(a,sl?t.x.c:a.p)*(sl?t.sq:t.x.q),pl=sl?u(a,t.r):vt-u(a,t.x.c)*t.x.q;h+=`<tr class="sub"><td>${sl?'Satım':'Alım'} ${j+1}</td><td>${f(t.x.q)}</td><td>${cu+f(t.x.c)}</td><td></td><td></td><td>${M(vt)}</td><td class="${cl(pl)}">${sig(pl)}<div class="nm">${sl?'gerçekleşen':'güncel fiyata göre'}</div></td><td><button class="x" aria-label="İşlemi sil" onclick="event.stopPropagation();del('hold',${t.i})">✕</button></td></tr>`});
   return h}).join('');
+ const H=(k,l)=>`<th class="sh" tabindex="0" onclick="setWs('${k}')" onkeydown="if(event.key==='Enter')setWs('${k}')" aria-sort="${ws.k===k?(ws.d>0?'ascending':'descending'):'none'}">${l}${ws.k===k?(ws.d>0?' ▲':' ▼'):''}</th>`;
  return `<div class="cards"><div class="card"><span>Toplam değer</span><b>${M(tv)}</b></div><div class="card"><span>Gerçekleşmemiş K/Z</span><b class="${cl(tv-tc)}">${sig(tv-tc)}</b><div class="nm ${cl(tv-tc)}">${pc(tc?(tv/tc-1)*100:0)}</div></div><div class="card"><span>Gerçekleşen K/Z (satışlar)</span><b class="${cl(tr)}">${sig(tr)}</b></div><div class="card"><span>Bugünkü değişim</span><b class="${cl(td)}">${sig(td)}</b></div></div>
  <div class="chips"><b>Portföy</b><span class="sp"></span><button class="btn" onclick="openM('hold')">+ İşlem ekle (alım / satım)</button></div>
- <div class="tw">${S.hold.length?`<table><tr><th>Varlık</th><th>Miktar</th><th>Ort. maliyet</th><th>Fiyat</th><th>24s</th><th>Değer</th><th>Kâr/Zarar</th><th></th></tr>${rows}</table>`:'<div class="em">Henüz işlem yok. Alım ekleyerek başlayın.</div>'}</div>
+ <div class="tw">${S.hold.length?`<table><tr>${H('s','Varlık')}${H('q','Miktar')}${H('ac','Ort. maliyet')}${H('p','Fiyat')}${H('c','24s')}${H('v','Değer')}${H('k','Kâr/Zarar')}<th></th></tr>${rows}</table>`:'<div class="em">Henüz işlem yok. Alım ekleyerek başlayın.</div>'}</div>
  <p class="note">Maliyet ağırlıklı ortalama yöntemiyle hesaplanır. Satış ortalama maliyeti değiştirmez; kalan miktarın maliyetini düşürür ve kârı ya da zararı gerçekleşen K/Z olarak ayrı gösterir. Birleşen satıra dokunarak işlemleri görebilir ve silebilirsiniz.</p>`
 }
 function fut(x){const a=A[x.id],sz=x.m*x.lev/x.e,dir=x.side==='L'?1:-1,pnl=(a.p-x.e)*sz*dir,liq=x.side==='L'?x.e*(1-1/x.lev+.005):x.e*(1+1/x.lev-.005);return{a,sz,pnl,liq,roe:pnl/x.m*100}}
