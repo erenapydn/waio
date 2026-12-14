@@ -92,8 +92,8 @@ label{display:block;font-size:12px;color:var(--mu);margin:10px 0 4px}
 <div class="ov" id="ov" onclick="if(event.target===this)closeM()"><div class="md" id="md"></div></div>
 <script>
 // Sosyal özellikler için Supabase bilgilerinizi buraya yazın (Project Settings > API). Boş bırakılırsa site yerel modda çalışır.
-const CFG={url:'https://hxanaggtyotblrytrcqv.supabase.co/rest/v1/',key:'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imh4YW5hZ2d0eW90YmxyeXRyY3F2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTcyMjY4MTUsImV4cCI6MjExMjgwMjgxNX0.4Rv92-GRlmgguwx3q4-2dPCB-vvOWVOh_EiozoUXba8'};
-const CLOUD=!!(CFG.url&&CFG.key&&window.supabase);
+const CFG={url:'https://hxanaggtyotblrytrcqv.supabase.co',key:'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imh4YW5hZ2d0eW90YmxyeXRyY3F2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTcyMjY4MTUsImV4cCI6MjExMjgwMjgxNX0.4Rv92-GRlmgguwx3q4-2dPCB-vvOWVOh_EiozoUXba8'};
+const CLOUD=!!(/^https:\/\/[a-z0-9]+\.supabase\.co\/?$/.test(CFG.url)&&CFG.key&&window.supabase);
 let sb=null,UID=null,PRIV={share_feed:false,show_open:false,show_closed:false};
 if(CLOUD){const RM=()=>{try{return localStorage.getItem('waio_rm')==='1'}catch(e){return false}};
  const st={getItem:k=>{try{return localStorage.getItem(k)??sessionStorage.getItem(k)}catch(e){return null}},setItem:(k,v)=>{try{(RM()?localStorage:sessionStorage).setItem(k,v)}catch(e){}},removeItem:k=>{try{localStorage.removeItem(k);sessionStorage.removeItem(k)}catch(e){}}};
