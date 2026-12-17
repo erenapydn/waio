@@ -85,19 +85,20 @@ label{display:block;font-size:12px;color:var(--mu);margin:10px 0 4px}
 </header>
 <nav id="nav"></nav>
 <main id="v"></main>
-<p class="ft">Kripto fiyatları Binance ve CoinGecko, ABD hisseleri Finnhub ile canlıdır. Borsa İstanbul şimdilik simülasyondur (simüle yazan her şey gerçek veri değildir). Portföy verileri bu tarayıcıda saklanır.</p>
+<p class="ft">Kripto fiyatları Binance ve CoinGecko, ABD hisseleri Finnhub ile canlıdır. Borsa İstanbul şimdilik simülasyondur (simüle yazan her şey gerçek veri değildir). Portföy verileri bu tarayıcıda saklanır. (sürüm 8)</p>
 </div>
 <div class="toast" id="toast" role="status"></div>
 <div class="lg" id="lg"><div class="md" id="lgc" style="max-width:380px"></div></div>
 <div class="ov" id="ov" onclick="if(event.target===this)closeM()"><div class="md" id="md"></div></div>
 <script>
+window.onerror=function(m,u,l){var d=document.createElement('div');d.style.cssText='position:fixed;bottom:0;left:0;right:0;background:#cf3b57;color:#fff;padding:8px 12px;font:13px system-ui;z-index:99';d.textContent='Hata: '+m+' (satır '+l+')';document.body.appendChild(d)};
 // Sosyal özellikler için Supabase bilgilerinizi buraya yazın (Project Settings > API). Boş bırakılırsa site yerel modda çalışır.
 const CFG={url:'https://hxanaggtyotblrytrcqv.supabase.co',key:'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imh4YW5hZ2d0eW90YmxyeXRyY3F2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTcyMjY4MTUsImV4cCI6MjExMjgwMjgxNX0.4Rv92-GRlmgguwx3q4-2dPCB-vvOWVOh_EiozoUXba8'};
-const CLOUD=!!(/^https:\/\/[a-z0-9]+\.supabase\.co\/?$/.test(CFG.url)&&CFG.key&&window.supabase);
+let CLOUD=!!(/^https:\/\/[a-z0-9]+\.supabase\.co\/?$/.test(CFG.url)&&CFG.key&&window.supabase);
 let sb=null,UID=null,PRIV={share_feed:false,show_open:false,show_closed:false};
 if(CLOUD){const RM=()=>{try{return localStorage.getItem('waio_rm')==='1'}catch(e){return false}};
  const st={getItem:k=>{try{return localStorage.getItem(k)??sessionStorage.getItem(k)}catch(e){return null}},setItem:(k,v)=>{try{(RM()?localStorage:sessionStorage).setItem(k,v)}catch(e){}},removeItem:k=>{try{localStorage.removeItem(k);sessionStorage.removeItem(k)}catch(e){}}};
- sb=supabase.createClient(CFG.url,CFG.key,{auth:{storage:st,persistSession:true,autoRefreshToken:true}})}
+ try{sb=supabase.createClient(CFG.url,CFG.key,{auth:{storage:st,persistSession:true,autoRefreshToken:true}})}catch(e){CLOUD=false;sb=null;setTimeout(()=>toast('Sunucu bağlantısı kurulamadı, yerel moddasınız: '+e.message),500)}}
 const RATE=40;
 const R=[
 ['btc','BTC','Bitcoin','c','Bitcoin',98000],['eth','ETH','Ethereum','c','Ethereum',3400],['bnb','BNB','BNB','c','BNB Chain',640],
@@ -245,7 +246,7 @@ function save(){
   S.hold.push({id:a.id,q,c,sd,t:Date.now()});postTrade({kind:'spot',side:sd==='S'?'sell':'buy',a,price:c,status:sd==='S'?'closed':'open',pnl:(sd==='S'&&avg)?(c/avg-1)*100:null});tab='w'}
  sv();closeM();draw()
 }
-setInterval(()=>{Object.values(A).forEach(a=>{if(!a.live&&!a.stale&&a.p)a.p*=1+(Math.random()-.5)*.003});chkAl();snap();if(tab!=='h'&&tab!=='u'&&!document.getElementById('ov').classList.contains('on'))draw()},1500);
+setInterval(()=>{Object.values(A).forEach(a=>{if(!a.live&&!a.stale&&a.p)a.p*=1+(Math.random()-.5)*.003});chkAl();snap();if(!document.getElementById('ov').classList.contains('on')&&(tab!=='h'&&tab!=='u'||++tkc%3===0))draw()},1500);
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeM()});
 const PX=(()=>{try{return JSON.parse(localStorage.getItem('waio_px')||'{}')}catch(e){return{}}})();
 function useCache(a){if(!a.p&&PX[a.id]){a.p=PX[a.id][0];a.o=PX[a.id][1];a.stale=1}}
@@ -412,8 +413,8 @@ async function bootCloud(user){
 async function cloudSave(){if(!UID)return;try{await sb.from('user_data').upsert({user_id:UID,data:S,updated_at:new Date().toISOString()})}catch(e){}}
 async function pub(){if(!UID)return;const st=stats();if(st.miss)return;
  try{await sb.from('profiles').update({stat_overall:st.ov,stat_spot:st.sp,stat_fut:st.fu,tier:tier(st.ov==null?-1:st.ov),trade_count:st.cnt}).eq('id',UID);
- const pos=[];grp().forEach(g=>{if(g.q>0){const a=A[g.id],e=g.cost/g.q;if(a.p&&e)pos.push({k:'spot',s:U(a.s),n:U(a.n),cur:a.t==='b'?'TRY':'USD',e,p:(a.p/e-1)*100})}});
- S.fut.forEach(x=>{const r=fut(x);if(r.a.p)pos.push({k:'fut',s:U(r.a.s),n:U(r.a.n),side:x.side,lev:x.lev,e:x.e,p:r.roe})});
+ const pos=[];grp().forEach(g=>{if(g.q>0){const a=A[g.id],e=g.cost/g.q;if(a.p&&e)pos.push({id:a.id,k:'spot',s:U(a.s),n:U(a.n),cur:a.t==='b'?'TRY':'USD',e,p:(a.p/e-1)*100})}});
+ S.fut.forEach(x=>{const r=fut(x);if(r.a.p)pos.push({id:r.a.id,k:'fut',s:U(r.a.s),n:U(r.a.n),side:x.side,lev:x.lev,e:x.e,p:r.roe})});
  await sb.from('public_positions').upsert({user_id:UID,data:pos,updated_at:new Date().toISOString()})}catch(e){}}
 function postTrade(o){if(!CLOUD||!UID)return;const a=o.a;sb.from('trades').insert({user_id:UID,kind:o.kind,side:o.side,asset_id:a.id,symbol:U(a.s),name:U(a.n),cur:a.t==='b'?'TRY':'USD',price:o.price,lev:o.lev||null,status:o.status,pnl_pct:o.pnl==null?null:o.pnl}).then(()=>{},()=>{})}
 function closeFut(i){const x=S.fut[i];if(!x)return;const r=fut(x);if(!r.a.p){toast('Fiyat henüz gelmedi.');return}
@@ -425,12 +426,22 @@ async function loadFeed(){if(!CLOUD||!UID)return;
   if(!ids.length){FEED=[];draw();return}
   const r=await sb.from('trades').select('*,profiles!inner(username,display_name,avatar,share_feed,tier)').in('user_id',ids).eq('profiles.share_feed',true).order('created_at',{ascending:false}).limit(40);
   FEED=r.error?[]:r.data}catch(e){FEED=[]}
- if(tab==='h')draw()}
+ if(tab==='h')draw();needPx(FEED.map(t=>t.asset_id))}
+const FP=Object.create(null);let tkc=0;
+function curP(t){const a=A[t.asset_id];return a&&a.p?a.p:(Number(FP[t.asset_id])||0)}
+function livePct(t){if(t.status!=='open')return t.pnl_pct==null?null:+t.pnl_pct;
+ const cur=curP(t),e=+t.price;if(!cur||!e)return null;const r=(cur/e-1)*100;
+ return t.kind==='fut'?Math.max(-100,r*(Number(t.lev)||1)*(t.side==='short'?-1:1)):r}
+function posPct(x){const e=Number(x.e),a=A[x.id],cp=(a&&a.p)||Number(FP[x.id])||0;if(cp&&e){const r=(cp/e-1)*100;return x.k==='fut'?Math.max(-100,r*(Number(x.lev)||1)*(x.side==='S'?-1:1)):r}return Number(x.p)||0}
+async function needPx(ids){const m=[...new Set(ids)].filter(i=>/^cg:[a-z0-9-]+$/.test(i||'')&&!(A[i]&&A[i].p));if(!m.length)return;
+ try{const d=await (await fetch('https://api.coingecko.com/api/v3/simple/price?ids='+m.map(i=>i.slice(3)).join(',')+'&vs_currencies=usd')).json();m.forEach(i=>{const q=d[i.slice(3)];if(q&&q.usd!=null)FP[i]=q.usd});if(tab==='h'||tab==='u')draw()}catch(e){}}
 function feedCard(t,noUser){
- const p=t.profiles||{},cu=t.cur==='TRY'?'₺':'$',pr=cu+f(+t.price),sy=E(t.symbol||'');
- const txt=t.kind==='spot'?`<b>${sy}</b> ${t.side==='buy'?'aldı':'sattı'} · ${pr}`:`<b>${sy}</b> için ${Number(t.lev)||1}x ${t.side==='long'?'long':'short'} ${t.status==='open'?'açtı':'kapattı'} · ${pr}`;
- const res=t.pnl_pct!=null?`<b class="${cl(+t.pnl_pct)}">${pc(+t.pnl_pct)}</b>`:'';
- return `<div class="card" style="margin-bottom:10px;display:flex;gap:12px;align-items:center">${noUser?'':avSm(p)}<div style="flex:1"><div>${noUser?'':`<a class="lk" onclick="openUser('${E(t.user_id)}')">@${E(p.username||'')}</a> `}${txt}</div><div class="nm">${ago(t.created_at)} · ${t.status==='open'?'açık':'kapandı'}</div></div><div>${res}</div></div>`}
+ const p=t.profiles||{},cu=t.cur==='TRY'?'₺':'$',pr=cu+f(+t.price),sy=E(t.symbol||''),open=t.status==='open',cur=open?curP(t):0,lp=livePct(t),a=A[t.asset_id];
+ const sim=open&&a&&!a.live&&!a.stale&&a.t==='b',liq=open&&t.kind==='fut'&&lp!=null&&lp<=-100;
+ const txt=t.kind==='spot'?`<b>${sy}</b> ${t.side==='buy'?'aldı':'sattı'} · ${pr}`:`<b>${sy}</b> için ${Number(t.lev)||1}x ${t.side==='long'?'long':'short'} ${open?'açtı':'kapattı'} · ${pr}`;
+ const l2=open?(cur?`Giriş ${pr} → şimdi ${cu}${f(cur)}${sim?' (simüle)':' ● canlı'}`:'Güncel fiyat alınıyor…'):'';
+ const res=lp==null?(open?'<span class="nm">…</span>':''):`<div style="text-align:right"><b class="${cl(lp)}" style="font-size:18px">${pc(lp)}</b><div class="nm">${liq?'tasfiye oldu':open?'anlık K/Z':'sonuç'}</div></div>`;
+ return `<div class="card" style="margin-bottom:10px;display:flex;gap:12px;align-items:center">${noUser?'':avSm(p)}<div style="flex:1"><div>${noUser?'':`<a class="lk" onclick="openUser('${E(t.user_id)}')">@${E(p.username||'')}</a> `}${txt}</div>${l2?`<div class="nm">${l2}</div>`:''}<div class="nm">${ago(t.created_at)} · ${open?'açık':'kapandı'}</div></div>${res}</div>`}
 function viewH(){
  const h='<div class="chips"><b>Ana sayfa</b><span class="sp"></span><button class="btn" onclick="openSearch()">🔍 Kullanıcı ara</button></div>';
  if(FEED==null)return h+'<div class="em">Yükleniyor…</div>';
@@ -450,7 +461,7 @@ async function openUser(id){closeM();tab='u';PV={id,loading:1};draw();
   sb.from('follows').select('*',{count:'exact',head:true}).eq('follower',id),
   sb.from('follows').select('followee').eq('follower',UID).eq('followee',id)]);
   if(p.error||!p.data){PV={id,err:1}}else PV={id,p:p.data,pos:Array.isArray(pos.data&&pos.data.data)?pos.data.data:[],tr:tr.data||[],fol:fl.count||0,fing:fg.count||0,me:(mf.data||[]).length>0,self:id===UID}}catch(e){PV={id,err:1}}
- if(tab==='u')draw()}
+ if(tab==='u')draw();if(PV&&PV.p)needPx([...PV.pos.map(x=>x.id),...PV.tr.map(t=>t.asset_id)])}
 async function togF(){if(!PV||!PV.p||PV.self)return;
  if(PV.me){await sb.from('follows').delete().eq('follower',UID).eq('followee',PV.id);PV.me=false;PV.fol--}
  else{const r=await sb.from('follows').insert({follower:UID,followee:PV.id});if(!r.error){PV.me=true;PV.fol++}}
@@ -462,7 +473,7 @@ function viewU(){
  const p=PV.p,T=TI[Math.min(5,Math.max(0,Number(p.tier)||0))],own=PV.self,nv=v=>v==null?null:+v;
  const cs=(l,v)=>`<div class="card"><span>${l}</span><b class="${v==null?'':cl(v)}">${v==null?'—':pc(v)}</b></div>`;
  let det='';
- if(own||p.show_open){det+=`<div class="card" style="margin-bottom:12px"><h3>Açık pozisyonlar</h3>${PV.pos.length?`<div class="tw"><table><tr><th>Varlık</th><th>Tür</th><th>Giriş</th><th>K/Z</th></tr>${PV.pos.map(x=>{const cu=x.cur==='TRY'?'₺':'$',v=Number(x.p)||0;return `<tr><td><b>${E(x.s)}</b><div class="nm">${E(x.n)}</div></td><td>${x.k==='fut'?(x.side==='L'?'Long':'Short')+' '+(Number(x.lev)||1)+'x':'Spot'}</td><td>${cu}${f(Number(x.e)||0)}</td><td class="${cl(v)}">${pc(v)}</td></tr>`}).join('')}</table></div>`:'<div class="nm">Açık pozisyon yok.</div>'}</div>`}
+ if(own||p.show_open){det+=`<div class="card" style="margin-bottom:12px"><h3>Açık pozisyonlar</h3>${PV.pos.length?`<div class="tw"><table><tr><th>Varlık</th><th>Tür</th><th>Giriş</th><th>K/Z</th></tr>${PV.pos.map(x=>{const cu=x.cur==='TRY'?'₺':'$',v=posPct(x);return `<tr><td><b>${E(x.s)}</b><div class="nm">${E(x.n)}</div></td><td>${x.k==='fut'?(x.side==='L'?'Long':'Short')+' '+(Number(x.lev)||1)+'x':'Spot'}</td><td>${cu}${f(Number(x.e)||0)}</td><td class="${cl(v)}">${pc(v)}</td></tr>`}).join('')}</table></div>`:'<div class="nm">Açık pozisyon yok.</div>'}</div>`}
  if(own||p.show_closed){const cl2=PV.tr.filter(t=>t.status==='closed');det+=`<div class="card" style="margin-bottom:12px"><h3>Kapanan işlemler</h3>${cl2.length?cl2.map(t=>feedCard(t,true)).join(''):'<div class="nm">Henüz kapanan işlem yok.</div>'}</div>`}
  if(!own&&!p.show_open&&!p.show_closed)det='<div class="card em">🔒 Bu kullanıcı işlem ayrıntılarını gizli tutuyor. Yalnızca başarı oranları görünür.</div>';
  return bk+`<div class="hero">${avSm(p,'av')}<div style="flex:1;min-width:180px"><h2>${E(p.display_name||p.username)}</h2><div class="nm">@${E(p.username)}</div><span class="tb">${T[1]} ${T[0]}</span><div class="nm" style="margin-top:6px">${PV.fol} takipçi · ${PV.fing} takip</div></div>${own?'<span class="nm">Bu sizin profiliniz</span>':`<button class="btn${PV.me?' g':''}" onclick="togF()">${PV.me?'Takibi bırak':'Takip et'}</button>`}</div>
@@ -475,7 +486,7 @@ function openPriv(){document.getElementById('ov').classList.add('on');
  <div class="note">Miktar ve marj tutarları hiçbir zaman paylaşılmaz. Yalnızca varlık, yön, fiyat, kaldıraç ve yüzdeler görünür.</div>
  <div style="display:flex;gap:8px;margin-top:14px"><span class="sp"></span><button class="btn g" onclick="closeM()">Vazgeç</button><button class="btn" onclick="savePriv()">Kaydet</button></div>`}
 async function savePriv(){PRIV={share_feed:ck('pv1'),show_open:ck('pv2'),show_closed:ck('pv3')};const r=await sb.from('profiles').update(PRIV).eq('id',UID);closeM();toast(r.error?'Kaydedilemedi.':'Gizlilik ayarları kaydedildi.')}
-setInterval(()=>{if(CLOUD&&UID&&tab==='h')loadFeed()},60000);
+setInterval(()=>{if(CLOUD&&UID&&tab==='h')loadFeed()},30000);
 const BN={btc:'BTCUSDT',eth:'ETHUSDT',bnb:'BNBUSDT',sol:'SOLUSDT',xrp:'XRPUSDT',doge:'DOGEUSDT','wif-sol':'WIFUSDT'};
 const bk=sy=>Object.keys(BN).find(k=>BN[k]===sy);
 async function binanceInit(){try{const d=await (await fetch('https://api.binance.com/api/v3/ticker/24hr?symbols='+encodeURIComponent(JSON.stringify(Object.values(BN))))).json();d.forEach(x=>{const a=A[bk(x.symbol)];if(a){a.p=+x.lastPrice;a.o=+x.openPrice;a.live=1}});connectWS()}catch(e){}}
@@ -526,7 +537,7 @@ function logout(){if(CLOUD){sb.auth.signOut();UID=null;FEED=null;PV=null}try{loc
  CU=null;S={hold:[],fut:[],cur:'USD',cg:{}};Object.keys(A).filter(k=>k.startsWith('cg:')).forEach(k=>delete A[k]);showAuth()}
 document.getElementById('lgc').addEventListener('keydown',e=>{if(e.key==='Enter')submitAuth()});
 let su=null;try{su=localStorage.getItem('waio_sess')||sessionStorage.getItem('waio_sess')}catch(e){}
-if(CLOUD){document.querySelector('.w').style.display='none';sb.auth.getSession().then(r=>{if(r.data.session)bootCloud(r.data.session.user);else showAuth()},()=>showAuth())}else if(su&&users()[su])loadUser(su);else showAuth();
+if(CLOUD){document.querySelector('.w').style.display='none';Promise.race([sb.auth.getSession(),new Promise((_,j)=>setTimeout(j,6000))]).then(r=>{if(r.data.session)bootCloud(r.data.session.user);else showAuth()},()=>showAuth())}else if(su&&users()[su])loadUser(su);else showAuth();
 
 </script>
 </body>
