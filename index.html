@@ -5,6 +5,10 @@
 <title>WAIO – WAllInOne</title>
 <meta name="claude:search" content="WAIO (WAllInOne) is a market tracking prototype. Browse crypto, Borsa Istanbul, S&P 500 and Nasdaq assets, search coins by ticker and pick the right one, keep a wallet portfolio and futures positions with live profit and loss. Prices are simulated. Looks like a dark finance terminal dashboard.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#3355d6">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="WAIO">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <style>
 :root{--bg:#f3f5f9;--sf:#fff;--sf2:#e9edf5;--tx:#16223b;--mu:#68758f;--ln:#d8deea;--ac:#3355d6;--up:#0b8f7b;--dn:#cf3b57;--wa:#b7791f;
@@ -68,6 +72,37 @@ label{display:block;font-size:12px;color:var(--mu);margin:10px 0 4px}
 .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .note{font-size:12px;color:var(--mu);margin-top:8px}
 :focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+
+body{overflow-x:hidden;-webkit-tap-highlight-color:transparent}button,.chip,.btn{touch-action:manipulation}
+.msort{display:none}nav .ic{display:none}
+@media (max-width:720px){
+ .w{padding:10px 12px 100px}
+ header{gap:6px;margin-bottom:10px}.logo{font-size:20px}.logo small{display:none}
+ header .chip{padding:5px 10px;font-size:13px;min-height:34px}#who{display:none}.live{font-size:0}.live i{margin:0}
+ nav{position:fixed;left:0;right:0;bottom:0;margin:0;border-radius:0;border-width:1px 0 0;padding:6px 4px calc(6px + env(safe-area-inset-bottom,0px));z-index:15;gap:0}
+ nav button{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;padding:6px 2px;background:none}
+ nav button.on{background:none;color:var(--ac)}nav .ic{display:block;font-size:20px;line-height:1}
+ input,select{font-size:16px}.btn,.chip{min-height:38px}.x{padding:8px}
+ .chips{gap:6px}.msort{display:flex;overflow-x:auto;flex-wrap:nowrap}.msort .chip{flex:none}
+ .cards{grid-template-columns:repeat(2,1fr);gap:8px}.cards>.card:last-child:nth-child(odd){grid-column:1/-1}.card{padding:10px 12px}.card b{font-size:18px}
+ .g2{grid-template-columns:1fr}.hero{padding:14px}.hero .av{width:72px;height:72px;font-size:28px}
+ .ov{padding:0;align-items:flex-end}.ov .md{max-width:none;border-radius:16px 16px 0 0;max-height:90vh;overflow:auto;padding-bottom:calc(16px + env(safe-area-inset-bottom,0px))}
+ .tw{overflow-x:visible;background:none;border:0}
+ .rt,.rt tbody{display:block;width:100%;min-width:0}
+ .rt tr:first-child{display:none}
+ .rt tr{display:grid;grid-template-columns:1fr 1fr;gap:6px 14px;position:relative;background:var(--sf);border:1px solid var(--ln);border-radius:12px;padding:12px;margin-bottom:8px}
+ .rt tr.sub{background:var(--sf2);margin:-4px 0 8px;border-radius:0 0 12px 12px}
+ .rt td{display:block;padding:0;border:0;text-align:right;white-space:normal;font-size:14px}
+ .rt td::before{float:left;color:var(--mu);font-size:12px;margin-right:8px}
+ .rt td:empty{display:none}
+ .rt td:first-child{grid-column:1/-1;text-align:left;padding-right:96px}
+ .tW td:nth-child(2)::before{content:'Miktar'}.tW td:nth-child(3)::before{content:'Ort. maliyet'}.tW td:nth-child(4)::before{content:'Fiyat'}.tW td:nth-child(5)::before{content:'24s'}.tW td:nth-child(6)::before{content:'Değer'}.tW td:nth-child(7)::before{content:'Kâr/Zarar'}
+ .tF td:nth-child(2)::before{content:'Yön'}.tF td:nth-child(3)::before{content:'Giriş'}.tF td:nth-child(4)::before{content:'Fiyat'}.tF td:nth-child(5)::before{content:'Marj'}.tF td:nth-child(6)::before{content:'K/Z'}.tF td:nth-child(7)::before{content:'Tasfiye'}
+ .tP td:nth-child(2)::before{content:'Tür'}.tP td:nth-child(3)::before{content:'Giriş'}.tP td:nth-child(4)::before{content:'K/Z'}
+ .tW td:last-child,.tF td:last-child{position:absolute;top:8px;right:8px;width:auto;grid-column:auto}
+ .tM tr{grid-template-columns:1fr auto auto;align-items:center;gap:10px;padding:10px 12px;margin-bottom:6px}
+ .tM td::before{content:none}.tM td:first-child{grid-column:auto;padding-right:0}.tM td:nth-child(2){display:none}
+}
 </style>
 </head>
 <body>
@@ -85,7 +120,7 @@ label{display:block;font-size:12px;color:var(--mu);margin:10px 0 4px}
 </header>
 <nav id="nav"></nav>
 <main id="v"></main>
-<p class="ft">Kripto fiyatları Binance ve CoinGecko, ABD hisseleri Finnhub ile canlıdır. Borsa İstanbul şimdilik simülasyondur (simüle yazan her şey gerçek veri değildir). Portföy verileri bu tarayıcıda saklanır. (sürüm 8)</p>
+<p class="ft">Kripto fiyatları Binance ve CoinGecko, ABD hisseleri Finnhub ile canlıdır. Borsa İstanbul şimdilik simülasyondur (simüle yazan her şey gerçek veri değildir). Portföy verileri bu tarayıcıda saklanır. (sürüm 9)</p>
 </div>
 <div class="toast" id="toast" role="status"></div>
 <div class="lg" id="lg"><div class="md" id="lgc" style="max-width:380px"></div></div>
@@ -140,7 +175,7 @@ function setF(x){flt=x;draw()}
 function viewM(){
  const ks=[['all','Tümü'],['c','Kripto'],['b','BIST'],['s','S&P 500'],['n','Nasdaq']];
  let h='<div class="chips">'+ks.map(k=>`<button class="chip ${flt===k[0]?'on':''}" onclick="setF('${k[0]}')">${k[1]}</button>`).join('')+'<span class="sp"></span><button class="btn" onclick="openM(\'hold\')">+ Varlık ara ve ekle</button></div>';
- h+='<div class="tw"><table><tr><th>Varlık</th><th>Piyasa</th><th>Fiyat</th><th>24s değişim</th></tr>';
+ h+='<div class="tw"><table class="rt tM"><tr><th>Varlık</th><th>Piyasa</th><th>Fiyat</th><th>24s değişim</th></tr>';
  Object.values(A).filter(a=>flt==='all'||a.t===flt).sort(srt).forEach(a=>{
   h+=`<tr><td><span class="sy">${a.s}</span>${a.ch?tag(a):''}<div class="nm">${a.n}</div></td><td>${TN[a.t]}${a.live?'':' <span class="nm">(simüle)</span>'}</td><td>${P(a)}</td><td class="${cl(ch(a))}">${pc(ch(a))}</td></tr>`});
  return h+'</table></div>'+(topOK||flt==='b'||flt==='s'||flt==='n'?'':'<p class="note">Kripto listesi (ilk 300) yükleniyor veya CoinGecko limiti nedeniyle gecikti, otomatik yeniden denenecek.</p>')
@@ -165,7 +200,8 @@ function viewW(){
  const H=(k,l)=>`<th class="sh" tabindex="0" onclick="setWs('${k}')" onkeydown="if(event.key==='Enter')setWs('${k}')" aria-sort="${ws.k===k?(ws.d>0?'ascending':'descending'):'none'}">${l}${ws.k===k?(ws.d>0?' ▲':' ▼'):''}</th>`;
  return `<div class="cards"><div class="card"><span>Toplam değer</span><b>${M(tv)}</b></div><div class="card"><span>Gerçekleşmemiş K/Z</span><b class="${cl(tv-tc)}">${sig(tv-tc)}</b><div class="nm ${cl(tv-tc)}">${pc(tc?(tv/tc-1)*100:0)}</div></div><div class="card"><span>Gerçekleşen K/Z (satışlar)</span><b class="${cl(tr)}">${sig(tr)}</b></div><div class="card"><span>Bugünkü değişim</span><b class="${cl(td)}">${sig(td)}</b></div></div>
  <div class="chips"><b>Portföy</b><span class="sp"></span><button class="btn" onclick="openM('hold')">+ İşlem ekle (alım / satım)</button></div>
- <div class="tw">${S.hold.length?`<table><tr>${H('s','Varlık')}${H('q','Miktar')}${H('ac','Ort. maliyet')}${H('p','Fiyat')}${H('c','24s')}${H('v','Değer')}${H('k','Kâr/Zarar')}<th></th></tr>${rows}</table>`:'<div class="em">Henüz işlem yok. Alım ekleyerek başlayın.</div>'}</div>
+ <div class="chips msort">${[['v','Değer'],['k','K/Z'],['c','24s'],['q','Miktar'],['s','A-Z']].map(x=>`<button class="chip ${ws.k===x[0]?'on':''}" onclick="setWs('${x[0]}')">${x[1]}${ws.k===x[0]?(ws.d>0?' ▲':' ▼'):''}</button>`).join('')}</div>
+ <div class="tw">${S.hold.length?`<table class="rt tW"><tr>${H('s','Varlık')}${H('q','Miktar')}${H('ac','Ort. maliyet')}${H('p','Fiyat')}${H('c','24s')}${H('v','Değer')}${H('k','Kâr/Zarar')}<th></th></tr>${rows}</table>`:'<div class="em">Henüz işlem yok. Alım ekleyerek başlayın.</div>'}</div>
  <p class="note">Maliyet ağırlıklı ortalama yöntemiyle hesaplanır. Satış ortalama maliyeti değiştirmez; kalan miktarın maliyetini düşürür ve kârı ya da zararı gerçekleşen K/Z olarak ayrı gösterir. Birleşen satıra dokunarak işlemleri görebilir ve silebilirsiniz.${S.hold.some(x=>A[x.id]&&A[x.id].stale)?' * işaretli fiyatlar son bilinen değerdir, güncel veri alınamadı.':''}</p>`
 }
 function fut(x){const a=A[x.id],sz=x.m*x.lev/x.e,dir=x.side==='L'?1:-1,pnl=a.p?(a.p-x.e)*sz*dir:0,liq=x.side==='L'?x.e*(1-1/x.lev+.005):x.e*(1+1/x.lev-.005);return{a,sz,pnl,liq,roe:pnl/x.m*100}}
@@ -176,12 +212,12 @@ function viewF(){
   return `<tr><td><span class="sy">${a.s}</span>${tag(a)}<div class="nm">${a.n}</div></td><td class="${x.side==='L'?'up':'dn'}">${x.side==='L'?'Long':'Short'} ${x.lev}x</td><td>$${f(x.e)}</td><td>$${f(a.p)}</td><td>${M(x.m)}</td><td class="${cl(r.pnl)}">${sig(r.pnl)}<div class="nm ${cl(r.pnl)}">ROE ${pc(r.roe)}</div></td><td ${near?'class="dn"':''}>$${f(r.liq)}${near?'<div class="nm dn">Tasfiyeye yakın</div>':''}</td><td><button class="chip" style="padding:2px 10px;font-size:12px" onclick="closeFut(${i})">Kapat</button> <button class="x" aria-label="Sil" onclick="del('fut',${i})">✕</button></td></tr>`}).join('');
  return `<div class="cards"><div class="card"><span>Açık pozisyon</span><b>${S.fut.length}</b></div><div class="card"><span>Toplam marj</span><b>${M(tm)}</b></div><div class="card"><span>Gerçekleşmemiş K/Z</span><b class="${cl(tp)}">${sig(tp)}</b></div></div>
  <div class="chips"><b>Vadeli işlemler</b><span class="sp"></span><button class="btn" onclick="openM('fut')">+ Pozisyon ekle</button></div>
- <div class="tw">${S.fut.length?`<table><tr><th>Varlık</th><th>Yön</th><th>Giriş</th><th>Fiyat</th><th>Marj</th><th>K/Z</th><th>Tasfiye (yaklaşık)</th><th></th></tr>${rows}</table>`:'<div class="em">Açık pozisyon yok. Pozisyon ekleyerek takibe başlayın.</div>'}</div>
+ <div class="tw">${S.fut.length?`<table class="rt tF"><tr><th>Varlık</th><th>Yön</th><th>Giriş</th><th>Fiyat</th><th>Marj</th><th>K/Z</th><th>Tasfiye (yaklaşık)</th><th></th></tr>${rows}</table>`:'<div class="em">Açık pozisyon yok. Pozisyon ekleyerek takibe başlayın.</div>'}</div>
  <p class="note">Tasfiye fiyatı basit bir yaklaşıktır; gerçek değer borsanın bakım marjına göre değişir.</p>`
 }
 function draw(){
  document.getElementById('cur').textContent=S.cur;
- document.getElementById('nav').innerHTML=(CLOUD?[['h','Ana Sayfa']]:[]).concat([['o','Özet'],['m','Piyasalar'],['w','Cüzdan'],['f','Vadeli']]).map(t=>`<button class="${tab===t[0]?'on':''}" onclick="setTab('${t[0]}')">${t[1]}</button>`).join('');
+ document.getElementById('nav').innerHTML=(CLOUD?[['h','Ana Sayfa']]:[]).concat([['o','Özet'],['m','Piyasalar'],['w','Cüzdan'],['f','Vadeli']]).map(t=>`<button class="${tab===t[0]?'on':''}" onclick="setTab('${t[0]}')"><span class="ic">${{h:'🏠',o:'👤',m:'📊',w:'💼',f:'⚡'}[t[0]]}</span>${t[1]}</button>`).join('');
  document.getElementById('v').innerHTML=tab==='h'?viewH():tab==='u'?viewU():tab==='o'?viewO():tab==='m'?viewM():tab==='w'?viewW():viewF();
 }
 function del(k,i){S[k].splice(i,1);sv();draw()}
@@ -246,7 +282,7 @@ function save(){
   S.hold.push({id:a.id,q,c,sd,t:Date.now()});postTrade({kind:'spot',side:sd==='S'?'sell':'buy',a,price:c,status:sd==='S'?'closed':'open',pnl:(sd==='S'&&avg)?(c/avg-1)*100:null});tab='w'}
  sv();closeM();draw()
 }
-setInterval(()=>{Object.values(A).forEach(a=>{if(!a.live&&!a.stale&&a.p)a.p*=1+(Math.random()-.5)*.003});chkAl();snap();if(!document.getElementById('ov').classList.contains('on')&&(tab!=='h'&&tab!=='u'||++tkc%3===0))draw()},1500);
+setInterval(()=>{Object.values(A).forEach(a=>{if(!a.live&&!a.stale&&a.p)a.p*=1+(Math.random()-.5)*.003});chkAl();snap();if(!document.getElementById('ov').classList.contains('on')&&due())draw()},1500);
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeM()});
 const PX=(()=>{try{return JSON.parse(localStorage.getItem('waio_px')||'{}')}catch(e){return{}}})();
 function useCache(a){if(!a.p&&PX[a.id]){a.p=PX[a.id][0];a.o=PX[a.id][1];a.stale=1}}
@@ -428,6 +464,7 @@ async function loadFeed(){if(!CLOUD||!UID)return;
   FEED=r.error?[]:r.data}catch(e){FEED=[]}
  if(tab==='h')draw();needPx(FEED.map(t=>t.asset_id))}
 const FP=Object.create(null);let tkc=0;
+function due(){const n=++tkc;return tab==='m'?n%2===0:(tab==='h'||tab==='u')?n%3===0:true}
 function curP(t){const a=A[t.asset_id];return a&&a.p?a.p:(Number(FP[t.asset_id])||0)}
 function livePct(t){if(t.status!=='open')return t.pnl_pct==null?null:+t.pnl_pct;
  const cur=curP(t),e=+t.price;if(!cur||!e)return null;const r=(cur/e-1)*100;
@@ -473,7 +510,7 @@ function viewU(){
  const p=PV.p,T=TI[Math.min(5,Math.max(0,Number(p.tier)||0))],own=PV.self,nv=v=>v==null?null:+v;
  const cs=(l,v)=>`<div class="card"><span>${l}</span><b class="${v==null?'':cl(v)}">${v==null?'—':pc(v)}</b></div>`;
  let det='';
- if(own||p.show_open){det+=`<div class="card" style="margin-bottom:12px"><h3>Açık pozisyonlar</h3>${PV.pos.length?`<div class="tw"><table><tr><th>Varlık</th><th>Tür</th><th>Giriş</th><th>K/Z</th></tr>${PV.pos.map(x=>{const cu=x.cur==='TRY'?'₺':'$',v=posPct(x);return `<tr><td><b>${E(x.s)}</b><div class="nm">${E(x.n)}</div></td><td>${x.k==='fut'?(x.side==='L'?'Long':'Short')+' '+(Number(x.lev)||1)+'x':'Spot'}</td><td>${cu}${f(Number(x.e)||0)}</td><td class="${cl(v)}">${pc(v)}</td></tr>`}).join('')}</table></div>`:'<div class="nm">Açık pozisyon yok.</div>'}</div>`}
+ if(own||p.show_open){det+=`<div class="card" style="margin-bottom:12px"><h3>Açık pozisyonlar</h3>${PV.pos.length?`<div class="tw"><table class="rt tP"><tr><th>Varlık</th><th>Tür</th><th>Giriş</th><th>K/Z</th></tr>${PV.pos.map(x=>{const cu=x.cur==='TRY'?'₺':'$',v=posPct(x);return `<tr><td><b>${E(x.s)}</b><div class="nm">${E(x.n)}</div></td><td>${x.k==='fut'?(x.side==='L'?'Long':'Short')+' '+(Number(x.lev)||1)+'x':'Spot'}</td><td>${cu}${f(Number(x.e)||0)}</td><td class="${cl(v)}">${pc(v)}</td></tr>`}).join('')}</table></div>`:'<div class="nm">Açık pozisyon yok.</div>'}</div>`}
  if(own||p.show_closed){const cl2=PV.tr.filter(t=>t.status==='closed');det+=`<div class="card" style="margin-bottom:12px"><h3>Kapanan işlemler</h3>${cl2.length?cl2.map(t=>feedCard(t,true)).join(''):'<div class="nm">Henüz kapanan işlem yok.</div>'}</div>`}
  if(!own&&!p.show_open&&!p.show_closed)det='<div class="card em">🔒 Bu kullanıcı işlem ayrıntılarını gizli tutuyor. Yalnızca başarı oranları görünür.</div>';
  return bk+`<div class="hero">${avSm(p,'av')}<div style="flex:1;min-width:180px"><h2>${E(p.display_name||p.username)}</h2><div class="nm">@${E(p.username)}</div><span class="tb">${T[1]} ${T[0]}</span><div class="nm" style="margin-top:6px">${PV.fol} takipçi · ${PV.fing} takip</div></div>${own?'<span class="nm">Bu sizin profiliniz</span>':`<button class="btn${PV.me?' g':''}" onclick="togF()">${PV.me?'Takibi bırak':'Takip et'}</button>`}</div>
