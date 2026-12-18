@@ -127,7 +127,7 @@ body{overflow-x:hidden;-webkit-tap-highlight-color:transparent}button,.chip,.btn
 </header>
 <nav id="nav"></nav>
 <main id="v"></main>
-<p class="ft">Kripto fiyatları Binance ve CoinGecko, ABD hisseleri Finnhub ile canlıdır. Borsa İstanbul şimdilik simülasyondur (simüle yazan her şey gerçek veri değildir). Portföy verileri bu tarayıcıda saklanır. (sürüm 11)<span id="srcs"></span></p>
+<p class="ft">Kripto fiyatları Binance ve CoinGecko, ABD hisseleri Finnhub ile canlıdır. Borsa İstanbul şimdilik simülasyondur (simüle yazan her şey gerçek veri değildir). Portföy verileri bu tarayıcıda saklanır. (sürüm 12)<span id="srcs"></span></p>
 </div>
 <div class="toast" id="toast" role="status"></div>
 <div class="lg" id="lg"><div class="md" id="lgc" style="max-width:380px"></div></div>
@@ -458,7 +458,9 @@ async function bootCloud(user){
  const [pr,ud]=await Promise.all([sb.from('profiles').select('*').eq('id',UID).single(),sb.from('user_data').select('data').eq('user_id',UID).maybeSingle()]);
  const p=pr.data||{};PRIV={share_feed:!!p.share_feed,show_open:!!p.show_open,show_closed:!!p.show_closed};
  loadUser(p.username||user.email,(ud.data&&ud.data.data)||{});
- S.prof={n:p.display_name||CU,img:p.avatar||''};FEED=null;loadFeed();rt();draw();swReg()}
+ S.prof={n:p.display_name||CU,img:p.avatar||''};
+ const tk=Object.keys(S.cg||{}).map(k=>({id:k.slice(3)})).filter(x=>/^[a-z0-9-]{1,80}$/.test(x.id));if(tk.length)sb.from('tracked_coins').upsert(tk,{onConflict:'id',ignoreDuplicates:true}).then(()=>{},()=>{});
+ FEED=null;loadFeed();rt();draw();swReg()}
 async function cloudSave(){if(!UID)return;try{await sb.from('user_data').upsert({user_id:UID,data:S,updated_at:new Date().toISOString()})}catch(e){}}
 async function pub(){if(!UID)return;const st=stats();if(st.miss)return;
  try{await sb.from('profiles').update({stat_overall:st.ov,stat_spot:st.sp,stat_fut:st.fu,tier:tier(st.ov==null?-1:st.ov),trade_count:st.cnt,stat_week:perf(7),stat_month:perf(30)}).eq('id',UID);
@@ -557,11 +559,13 @@ async function srvLoad(full){try{const r=await sb.from('price_cache').select('ke
  const m={};(r.data||[]).forEach(x=>m[x.key]=x.data);
  if(m.meta&&m.meta.list)applyMeta(m.meta.list);
  if(m.market){MKT=m.market;if(MKT.fx>0)RATE=MKT.fx}
- if(m.prices&&m.prices.c){applyPrices(m.prices);topOK=true;const age=Date.now()-(m.prices.t||0);if(age>600000){srcTxt(' · fiyat kaynağı: sunucu verisi eski ('+Math.round(age/60000)+' dk)');return false}srcTxt(' · fiyat kaynağı: sunucu, '+Math.round(age/1000)+' sn önce');return true}return false}catch(e){return false}}
-let FB=false,srvFail=0;
+ if(m.prices&&m.prices.c){applyPrices(m.prices);topOK=true;const age=Date.now()-(m.prices.t||0);if(age>600000){srcTxt(' · fiyat kaynağı: sunucu verisi eski ('+Math.round(age/60000)+' dk)');return false}srcTxt(' · fiyat kaynağı: sunucu, '+Math.max(0,Math.round(age/1000))+' sn önce');return true}return false}catch(e){return false}}
+let FB=false,srvFail=0,missT=0;
+async function fillMissing(){const ids=Object.keys(S.cg).filter(k=>A[k]&&!A[k].p);if(!ids.length||Date.now()-missT<120000)return;missT=Date.now();
+ try{const d=await (await fetch('https://api.coingecko.com/api/v3/simple/price?ids='+ids.map(i=>i.slice(3)).join(',')+'&vs_currencies=usd&include_24hr_change=true')).json();ids.forEach(i=>{const q=d[i.slice(3)];if(q&&q.usd!=null){const a=A[i];a.p=q.usd;a.o=q.usd/(1+(q.usd_24h_change||0)/100);a.live=1;a.stale=0}});savePx()}catch(e){}}
 function srcTxt(t){const e=document.getElementById('srcs');if(e)e.textContent=t}
 async function srvCycle(){if(!UID){setTimeout(srvCycle,2000);return}const full=!MKT||Date.now()-SRVT>600000,ok=await srvLoad(full);if(ok&&full)SRVT=Date.now();
- if(ok){srvFail=0;FB=false}else if(++srvFail>=2){FB=true;srcTxt(' · fiyat kaynağı: doğrudan CoinGecko (sunucu verisi alınamadı)');await cgTop();await cgPoll()}
+ if(ok){srvFail=0;FB=false;fillMissing()}else if(++srvFail>=2){FB=true;srcTxt(' · fiyat kaynağı: doğrudan CoinGecko (sunucu verisi alınamadı)');await cgTop();await cgPoll()}
  srvD=ok?30000:Math.min(srvD*2,300000);setTimeout(srvCycle,srvD)}
 // ---- piyasa genel bakış
 const fmtB=v=>v>=1e12?(v/1e12).toFixed(2)+' T$':v>=1e9?(v/1e9).toFixed(1)+' Mr$':(v/1e6).toFixed(0)+' Mn$';
