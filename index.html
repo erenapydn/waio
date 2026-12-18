@@ -127,7 +127,7 @@ body{overflow-x:hidden;-webkit-tap-highlight-color:transparent}button,.chip,.btn
 </header>
 <nav id="nav"></nav>
 <main id="v"></main>
-<p class="ft">Kripto fiyatları Binance ve CoinGecko, ABD hisseleri Finnhub ile canlıdır. Borsa İstanbul şimdilik simülasyondur (simüle yazan her şey gerçek veri değildir). Portföy verileri bu tarayıcıda saklanır. (sürüm 10)</p>
+<p class="ft">Kripto fiyatları Binance ve CoinGecko, ABD hisseleri Finnhub ile canlıdır. Borsa İstanbul şimdilik simülasyondur (simüle yazan her şey gerçek veri değildir). Portföy verileri bu tarayıcıda saklanır. (sürüm 11)<span id="srcs"></span></p>
 </div>
 <div class="toast" id="toast" role="status"></div>
 <div class="lg" id="lg"><div class="md" id="lgc" style="max-width:380px"></div></div>
@@ -557,8 +557,12 @@ async function srvLoad(full){try{const r=await sb.from('price_cache').select('ke
  const m={};(r.data||[]).forEach(x=>m[x.key]=x.data);
  if(m.meta&&m.meta.list)applyMeta(m.meta.list);
  if(m.market){MKT=m.market;if(MKT.fx>0)RATE=MKT.fx}
- if(m.prices&&m.prices.c){applyPrices(m.prices);topOK=true;return true}return false}catch(e){return false}}
-async function srvCycle(){if(!UID){setTimeout(srvCycle,2000);return}const full=!MKT||Date.now()-SRVT>600000,ok=await srvLoad(full);if(ok&&full)SRVT=Date.now();srvD=ok?30000:Math.min(srvD*2,300000);setTimeout(srvCycle,srvD)}
+ if(m.prices&&m.prices.c){applyPrices(m.prices);topOK=true;const age=Date.now()-(m.prices.t||0);if(age>600000){srcTxt(' · fiyat kaynağı: sunucu verisi eski ('+Math.round(age/60000)+' dk)');return false}srcTxt(' · fiyat kaynağı: sunucu, '+Math.round(age/1000)+' sn önce');return true}return false}catch(e){return false}}
+let FB=false,srvFail=0;
+function srcTxt(t){const e=document.getElementById('srcs');if(e)e.textContent=t}
+async function srvCycle(){if(!UID){setTimeout(srvCycle,2000);return}const full=!MKT||Date.now()-SRVT>600000,ok=await srvLoad(full);if(ok&&full)SRVT=Date.now();
+ if(ok){srvFail=0;FB=false}else if(++srvFail>=2){FB=true;srcTxt(' · fiyat kaynağı: doğrudan CoinGecko (sunucu verisi alınamadı)');await cgTop();await cgPoll()}
+ srvD=ok?30000:Math.min(srvD*2,300000);setTimeout(srvCycle,srvD)}
 // ---- piyasa genel bakış
 const fmtB=v=>v>=1e12?(v/1e12).toFixed(2)+' T$':v>=1e9?(v/1e9).toFixed(1)+' Mr$':(v/1e6).toFixed(0)+' Mn$';
 const FGL={'Extreme Fear':'Aşırı korku','Fear':'Korku','Neutral':'Nötr','Greed':'Açgözlülük','Extreme Greed':'Aşırı açgözlülük'};
@@ -625,7 +629,7 @@ const BN={btc:'BTCUSDT',eth:'ETHUSDT',bnb:'BNBUSDT',sol:'SOLUSDT',xrp:'XRPUSDT',
 const bk=sy=>Object.keys(BN).find(k=>BN[k]===sy);
 async function binanceInit(){try{const d=await (await fetch('https://api.binance.com/api/v3/ticker/24hr?symbols='+encodeURIComponent(JSON.stringify(Object.values(BN))))).json();d.forEach(x=>{const a=A[bk(x.symbol)];if(a){a.p=+x.lastPrice;a.o=+x.openPrice;a.live=1;a.wsT=Date.now()}});connectWS()}catch(e){}}
 function connectWS(){const ws=new WebSocket('wss://stream.binance.com:9443/stream?streams='+Object.values(BN).map(x=>x.toLowerCase()+'@miniTicker').join('/'));ws.onmessage=e=>{const d=JSON.parse(e.data).data,a=d&&A[bk(d.s)];if(a){a.p=+d.c;a.o=+d.o;a.live=1;a.wsT=Date.now()}};ws.onclose=()=>setTimeout(connectWS,3000)}
-async function cgPoll(){if(CLOUD)return true;const ids=Object.keys(S.cg).filter(i=>A[i]&&!A[i].top);if(!ids.length)return true;try{const d=await (await fetch('https://api.coingecko.com/api/v3/simple/price?ids='+ids.map(i=>i.slice(3)).join(',')+'&vs_currencies=usd&include_24hr_change=true')).json();let n=0;ids.forEach(i=>{const p=d[i.slice(3)];if(p&&p.usd!=null){const a=A[i];a.p=p.usd;a.o=p.usd/(1+(p.usd_24h_change||0)/100);a.live=1;a.stale=0;n++}});if(n)savePx();return n>0}catch(e){return false}}
+async function cgPoll(){if(CLOUD&&!FB)return true;const ids=Object.keys(S.cg).filter(i=>A[i]&&!A[i].top);if(!ids.length)return true;try{const d=await (await fetch('https://api.coingecko.com/api/v3/simple/price?ids='+ids.map(i=>i.slice(3)).join(',')+'&vs_currencies=usd&include_24hr_change=true')).json();let n=0;ids.forEach(i=>{const p=d[i.slice(3)];if(p&&p.usd!=null){const a=A[i];a.p=p.usd;a.o=p.usd/(1+(p.usd_24h_change||0)/100);a.live=1;a.stale=0;n++}});if(n)savePx();return n>0}catch(e){return false}}
 async function stockPoll(){if(CLOUD||!KEY)return;for(const a of Object.values(A).filter(a=>a.t==='s'||a.t==='n')){try{const q=await (await fetch('https://finnhub.io/api/v1/quote?symbol='+a.s+'&token='+encodeURIComponent(KEY))).json();if(q.c){a.p=q.c;a.o=q.pc||q.c;a.live=1}}catch(e){}}}
 function openSet(){document.getElementById('ov').classList.add('on');document.getElementById('md').innerHTML=`<h3>Canlı veri ayarları</h3><div class="nm">Kripto fiyatları anahtarsız çalışır. ABD hisseleri için ücretsiz bir Finnhub API anahtarı girin (finnhub.io).</div><label for="fk">Finnhub API anahtarı</label><input id="fk" value="${E(KEY)}" autocomplete="off"><div style="display:flex;gap:8px;margin-top:14px"><span class="sp"></span><button class="btn g" onclick="closeM()">Kapat</button><button class="btn" onclick="setKey()">Kaydet</button></div>`}
 function setKey(){KEY=document.getElementById('fk').value.trim();try{localStorage.setItem('waio_fh',KEY)}catch(e){}closeM();stockPoll()}
