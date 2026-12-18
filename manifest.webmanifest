@@ -1,0 +1,23 @@
+{
+  "name": "WAIO – WAllInOne",
+  "short_name": "WAIO",
+  "description": "Kripto, Borsa İstanbul, S&P 500 ve Nasdaq. Portföyün, vadeli işlemlerin ve takip ettiklerin tek ekranda.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0e1526",
+  "theme_color": "#3355d6",
+  "lang": "tr",
+  "icons": [
+    {"src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+    {"src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ],
+  "shortcuts": [
+    {"name": "Cüzdan", "url": "./#w", "icons": [{"src": "icons/icon-192.png", "sizes": "192x192"}]},
+    {"name": "Piyasalar", "url": "./#m", "icons": [{"src": "icons/icon-192.png", "sizes": "192x192"}]},
+    {"name": "Sıralama", "url": "./#l", "icons": [{"src": "icons/icon-192.png", "sizes": "192x192"}]},
+    {"name": "Mini görünüm", "url": "./#mini", "icons": [{"src": "icons/icon-192.png", "sizes": "192x192"}]}
+  ]
+}
