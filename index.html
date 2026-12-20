@@ -76,6 +76,7 @@ label{display:block;font-size:12px;color:var(--mu);margin:10px 0 4px}
 .bmi nav,.bmi header,.bmi .ft{display:none}.bmi .w{padding-bottom:20px}
 .mini{text-align:center;padding:24px 8px}.mini .mb{font-size:44px;font-weight:800;margin:4px 0}.mini .mr{display:flex;justify-content:space-between;padding:10px 4px;border-top:1px solid var(--ln);text-align:left}
 .chw{touch-action:pan-y;cursor:crosshair;user-select:none;-webkit-user-select:none;display:block}#chi{min-height:64px;cursor:pointer}
+.star{background:none;border:0;cursor:pointer;font-size:18px;line-height:1;padding:0 8px 0 0;color:var(--mu)}.star.on{color:#e0a43b}
 .ft{margin-top:16px;font-size:12px;color:var(--mu)}
 .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .note{font-size:12px;color:var(--mu);margin-top:8px}
@@ -128,7 +129,7 @@ body{overflow-x:hidden;-webkit-tap-highlight-color:transparent}button,.chip,.btn
 </header>
 <nav id="nav"></nav>
 <main id="v"></main>
-<p class="ft">Kripto fiyatları Binance ve CoinGecko, ABD hisseleri Finnhub ile canlıdır. Borsa İstanbul şimdilik simülasyondur (simüle yazan her şey gerçek veri değildir). Portföy verileri bu tarayıcıda saklanır. (sürüm 16)<span id="srcs"></span></p>
+<p class="ft">Kripto fiyatları Binance ve CoinGecko, ABD hisseleri Finnhub ile canlıdır. Borsa İstanbul şimdilik simülasyondur (simüle yazan her şey gerçek veri değildir). Portföy verileri bu tarayıcıda saklanır. (sürüm 17)<span id="srcs"></span></p>
 </div>
 <div class="toast" id="toast" role="status"></div>
 <div class="lg" id="lg"><div class="md" id="lgc" style="max-width:380px"></div></div>
@@ -161,7 +162,7 @@ let CU=null;
 let svT=0,pbT=0;
 const sv=()=>{if(!CU)return;if(CLOUD){clearTimeout(svT);svT=setTimeout(cloudSave,1500);clearTimeout(pbT);pbT=setTimeout(pub,4000);return}try{localStorage.setItem('waio_d:'+CU,JSON.stringify(S))}catch(e){}};
 function loadUser(u,dd){CU=u;let d=dd||{};if(!dd)try{d=JSON.parse(localStorage.getItem('waio_d:'+u)||'{}')}catch(e){}
- S=Object.assign({hold:[],fut:[],cur:'USD',cg:{},alerts:[],alKey:{},thr:5,prof:{},hist:[],fh:[]},d);S.cg=S.cg||{};
+ S=Object.assign({hold:[],fut:[],cur:'USD',cg:{},alerts:[],alKey:{},thr:5,prof:{},hist:[],fh:[],fav:[]},d);S.cg=S.cg||{};
  Object.keys(S.cg).forEach(k=>{const c=S.cg[k];if(!A[k])A[k]={id:k,s:c.s,n:c.n,t:'c',ch:c.ch,cg:c.cg,p:0,o:0,i:99};useCache(A[k])});
  S.hold=(S.hold||[]).filter(x=>A[x.id]);S.fut=(S.fut||[]).filter(x=>A[x.id]);
  tab=CLOUD?'h':'o';flt='ov';document.getElementById('lg').classList.remove('on');document.querySelector('.w').style.display='';
@@ -181,14 +182,25 @@ function setCur(){S.cur=S.cur==='USD'?'TRY':'USD';sv();draw()}
 function setTab(t){tab=t;draw();if(t==='h')loadFeed();if(t==='l')loadLB();if(t==='o')loadWH()}
 function setF(x){flt=x;draw()}
 
+let MQ='';
+function mlHtml(){
+ const q=MQ.trim().toLowerCase(),fv=new Set(S.fav||[]),qs=x=>U(x).toLowerCase();
+ let l=Object.values(A).filter(a=>flt==='all'||flt==='fav'||a.t===flt);
+ if(flt==='fav')l=l.filter(a=>fv.has(a.id));
+ if(q)l=l.filter(a=>qs(a.s).includes(q)||qs(a.n).includes(q));
+ l.sort((x,y)=>(fv.has(y.id)-fv.has(x.id))||(q?((qs(y.s)===q)-(qs(x.s)===q)):0)||srt(x,y));
+ if(!l.length)return `<div class="card em">${flt==='fav'&&!q?'Henüz favori yok. Listedeki ☆ simgesine dokunarak ekleyin.':'“'+E(MQ.trim())+'” için sonuç yok.'+(flt==='fav'?'':' İlk 300 dışındaki coinler için <a class="lk" onclick="openM(\'hold\')">Varlık ara ve ekle</a> bölümünü kullanın.')}</div>`;
+ let h=`<div class="nm" style="margin:0 0 6px">${l.length} sonuç${fv.size?' · '+fv.size+' favori':''}</div><div class="tw"><table class="rt tM"><tr><th>Varlık</th><th>Piyasa</th><th>Fiyat</th><th>24s değişim</th></tr>`;
+ l.forEach(a=>{const on=fv.has(a.id);
+  h+=`<tr><td><button class="star${on?' on':''}" aria-label="${on?'Favoriden çıkar':'Favoriye ekle'}" onclick="togFav('${a.id}')">${on?'★':'☆'}</button><span class="sy">${a.s}</span>${a.ch?tag(a):''}<div class="nm">${a.n}</div></td><td>${TN[a.t]}${a.live?'':' <span class="nm">(simüle)</span>'}</td><td>${a.p?P(a):'—'}</td><td class="${cl(ch(a))}">${a.p?pc(ch(a)):'—'}</td></tr>`});
+ return h+'</table></div>'}
+function drawML(){const el=document.getElementById('mlist');if(el)el.innerHTML=mlHtml()}
+function togFav(id){const f=S.fav||(S.fav=[]),i=f.indexOf(id);if(i>=0)f.splice(i,1);else f.push(id);try{navigator.vibrate&&navigator.vibrate(10)}catch(e){}sv();drawML()}
 function viewM(){
- const ks=[['ov','Genel bakış'],['all','Tümü'],['c','Kripto'],['b','BIST'],['s','S&P 500'],['n','Nasdaq']];
+ const ks=[['ov','Genel bakış'],['fav','★ Favoriler'],['all','Tümü'],['c','Kripto'],['b','BIST'],['s','S&P 500'],['n','Nasdaq']];
  let h='<div class="chips">'+ks.map(k=>`<button class="chip ${flt===k[0]?'on':''}" onclick="setF('${k[0]}')">${k[1]}</button>`).join('')+'<span class="sp"></span><button class="btn" onclick="openM(\'hold\')">+ Varlık ara ve ekle</button></div>';
  if(flt==='ov')return h+viewMO();
- h+='<div class="tw"><table class="rt tM"><tr><th>Varlık</th><th>Piyasa</th><th>Fiyat</th><th>24s değişim</th></tr>';
- Object.values(A).filter(a=>flt==='all'||a.t===flt).sort(srt).forEach(a=>{
-  h+=`<tr><td><span class="sy">${a.s}</span>${a.ch?tag(a):''}<div class="nm">${a.n}</div></td><td>${TN[a.t]}${a.live?'':' <span class="nm">(simüle)</span>'}</td><td>${P(a)}</td><td class="${cl(ch(a))}">${pc(ch(a))}</td></tr>`});
- return h+'</table></div>'+(topOK||flt==='b'||flt==='s'||flt==='n'?'':'<p class="note">Kripto listesi (ilk 300) yükleniyor veya CoinGecko limiti nedeniyle gecikti, otomatik yeniden denenecek.</p>')
+ return h+`<div style="margin:0 0 10px"><input id="msq" type="search" placeholder="Listede ara: BTC, Apple, THYAO…" autocomplete="off" autocapitalize="none" value="${E(MQ)}" oninput="MQ=this.value;drawML()"></div><div id="mlist" data-f="${flt}">${mlHtml()}</div>`+(topOK||flt==='b'||flt==='s'||flt==='n'?'':'<p class="note">Kripto listesi (ilk 300) yükleniyor veya CoinGecko limiti nedeniyle gecikti, otomatik yeniden denenecek.</p>')
 }
 let openR={};
 function heldQ(id){let q=0;S.hold.forEach(x=>{if(x.id===id)q+=x.sd==='S'?-x.q:x.q});return Math.max(q,0)}
@@ -230,6 +242,7 @@ function draw(){
  document.getElementById('cur').textContent=S.cur;
  document.getElementById('nav').innerHTML=(CLOUD?[['h','Ana Sayfa'],['l','Sıralama']]:[]).concat([['m','Piyasalar'],['w','Cüzdan'],['f','Vadeli'],['o','Profil']]).map(t=>`<button class="${tab===t[0]?'on':''}" onclick="setTab('${t[0]}')"><span class="ic">${{h:'🏠',l:'🏆',o:'👤',m:'📊',w:'💼',f:'⚡'}[t[0]]}</span>${t[1]}</button>`).join('');
  document.body.classList.toggle('bmi',tab==='i');
+ const ml=document.getElementById('mlist');if(tab==='m'&&flt!=='ov'&&ml&&ml.getAttribute&&ml.getAttribute('data-f')===flt){ml.innerHTML=mlHtml();return}
  document.getElementById('v').innerHTML=tab==='h'?viewH():tab==='l'?viewL():tab==='i'?viewI():tab==='u'?viewU():tab==='o'?viewO():tab==='m'?viewM():tab==='w'?viewW():viewF();
 }
 function del(k,i){S[k].splice(i,1);sv();draw()}
