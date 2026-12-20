@@ -128,7 +128,7 @@ body{overflow-x:hidden;-webkit-tap-highlight-color:transparent}button,.chip,.btn
 </header>
 <nav id="nav"></nav>
 <main id="v"></main>
-<p class="ft">Kripto fiyatları Binance ve CoinGecko, ABD hisseleri Finnhub ile canlıdır. Borsa İstanbul şimdilik simülasyondur (simüle yazan her şey gerçek veri değildir). Portföy verileri bu tarayıcıda saklanır. (sürüm 14)<span id="srcs"></span></p>
+<p class="ft">Kripto fiyatları Binance ve CoinGecko, ABD hisseleri Finnhub ile canlıdır. Borsa İstanbul şimdilik simülasyondur (simüle yazan her şey gerçek veri değildir). Portföy verileri bu tarayıcıda saklanır. (sürüm 16)<span id="srcs"></span></p>
 </div>
 <div class="toast" id="toast" role="status"></div>
 <div class="lg" id="lg"><div class="md" id="lgc" style="max-width:380px"></div></div>
@@ -192,20 +192,21 @@ function viewM(){
 }
 let openR={};
 function heldQ(id){let q=0;S.hold.forEach(x=>{if(x.id===id)q+=x.sd==='S'?-x.q:x.q});return Math.max(q,0)}
-function grp(){const g={};S.hold.forEach((x,i)=>{const o=g[x.id]=g[x.id]||{id:x.id,q:0,cost:0,rl:0,tx:[]};
- if(x.sd==='S'){const sq=Math.min(x.q,o.q),ac=o.q?o.cost/o.q:0,r=(x.c-ac)*sq;o.rl+=r;o.cost-=ac*sq;o.q-=sq;o.tx.push({x,i,r,sq})}
- else{o.q+=x.q;o.cost+=x.q*x.c;o.tx.push({x,i})}});
+function grp(){const g={},fe=x=>Number(x.fee)||0;
+ S.hold.map((x,i)=>({x,i})).sort((a,b)=>(a.x.t||0)-(b.x.t||0)||a.i-b.i).forEach(({x,i})=>{const o=g[x.id]=g[x.id]||{id:x.id,q:0,cost:0,rl:0,tx:[]};
+ if(x.sd==='S'){const sq=Math.min(x.q,o.q),ac=o.q?o.cost/o.q:0,fs=x.q?fe(x)*sq/x.q:0,r=(x.c-ac)*sq-fs;o.rl+=r;o.cost-=ac*sq;o.q-=sq;o.tx.push({x,i,r,sq,fs})}
+ else{o.q+=x.q;o.cost+=x.q*x.c+fe(x);o.tx.push({x,i})}});
  return Object.values(g).map(o=>{if(o.q<1e-9){o.q=0;o.cost=0}return o})}
 let ws={k:'v',d:-1};
 function sortG(l){const k=ws.k,d=ws.d;return l.map(g=>{const a=A[g.id],ac=g.q?u(a,g.cost/g.q):0,v=u(a,a.p)*g.q;return{g,m:{s:a.s,q:g.q,ac,p:u(a,a.p),c:ch(a),v,k:v-ac*g.q}}}).sort((x,y)=>k==='s'?d*x.m.s.localeCompare(y.m.s):d*(x.m[k]-y.m[k])).map(o=>o.g)}
 function setWs(k){ws=ws.k===k?{k,d:-ws.d}:{k,d:k==='s'?1:-1};draw()}
 function tg(id){openR[id]=!openR[id];draw()}
-function sellAsset(id){mode='hold';pend=null;document.getElementById('ov').classList.add('on');pick(id,'S')}
+function sellAsset(id){mode='hold';pend=null;EDI=null;document.getElementById('ov').classList.add('on');pick(id,'S')}
 function viewW(){
  let tv=0,tc=0,td=0,tr=0;
  const rows=sortG(grp()).map(g=>{const a=A[g.id],ac=g.q?g.cost/g.q:0,v=u(a,a.p)*g.q,c=u(a,ac)*g.q,d=v-v/(1+ch(a)/100),rl=u(a,g.rl),n=g.tx.length,op=openR[g.id],cu=a.t==='b'?'₺':'$',np=!a.p;if(!np){tv+=v;tc+=c;td+=d}tr+=rl;
-  let h=`<tr${n>1?` class="gr" onclick="tg('${g.id}')"`:''}><td><span class="sy">${a.s}</span>${tag(a)}${g.q?` <button class="chip" style="padding:2px 10px;font-size:12px" onclick="event.stopPropagation();sellAsset('${g.id}')">Sat</button>`:''}<div class="nm">${a.n}${n>1?` · ${n} işlem`:''}</div></td><td>${f(g.q)}</td><td>${g.q?cu+f(ac):'—'}</td><td>${np?'—':P(a)+(a.stale?'*':'')}</td><td class="${cl(ch(a))}">${np?'—':pc(ch(a))}</td><td>${np?'—':M(v)}</td><td>${np?'<span class="nm">Fiyat bekleniyor</span>':g.q?`<span class="${cl(v-c)}">${sig(v-c)}</span><div class="nm ${cl(v-c)}">${pc(c?(v/c-1)*100:0)}</div>`:'<span class="nm">Kapalı</span>'}${g.rl?`<div class="nm ${cl(rl)}">Gerçekleşen ${sig(rl)}</div>`:''}</td><td>${n>1?(op?'▾':'▸'):`<button class="x" aria-label="Sil" onclick="del('hold',${g.tx[0].i})">✕</button>`}</td></tr>`;
-  if(n>1&&op)g.tx.forEach((t,j)=>{const sl=t.x.sd==='S',vt=u(a,sl?t.x.c:a.p)*(sl?t.sq:t.x.q),pl=sl?u(a,t.r):vt-u(a,t.x.c)*t.x.q;h+=`<tr class="sub"><td>${sl?'Satım':'Alım'} ${j+1}</td><td>${f(t.x.q)}</td><td>${cu+f(t.x.c)}</td><td></td><td></td><td>${M(vt)}</td><td class="${cl(pl)}">${sig(pl)}<div class="nm">${sl?'gerçekleşen':'güncel fiyata göre'}</div></td><td><button class="x" aria-label="İşlemi sil" onclick="event.stopPropagation();del('hold',${t.i})">✕</button></td></tr>`});
+  let h=`<tr${n>1?` class="gr" onclick="tg('${g.id}')"`:''}><td><span class="sy">${a.s}</span>${tag(a)}${g.q?` <button class="chip" style="padding:2px 10px;font-size:12px" onclick="event.stopPropagation();sellAsset('${g.id}')">Sat</button>`:''}<div class="nm">${a.n}${n>1?` · ${n} işlem`:(g.tx[0].x.t?' · '+dtS(g.tx[0].x.t):'')}</div></td><td>${f(g.q)}</td><td>${g.q?cu+f(ac):'—'}</td><td>${np?'—':P(a)+(a.stale?'*':'')}</td><td class="${cl(ch(a))}">${np?'—':pc(ch(a))}</td><td>${np?'—':M(v)}</td><td>${np?'<span class="nm">Fiyat bekleniyor</span>':g.q?`<span class="${cl(v-c)}">${sig(v-c)}</span><div class="nm ${cl(v-c)}">${pc(c?(v/c-1)*100:0)}</div>`:'<span class="nm">Kapalı</span>'}${g.rl?`<div class="nm ${cl(rl)}">Gerçekleşen ${sig(rl)}</div>`:''}</td><td>${n>1?(op?'▾':'▸'):`<button class="x" aria-label="Düzenle" onclick="editTx(${g.tx[0].i})">✎</button><button class="x" aria-label="Sil" onclick="del('hold',${g.tx[0].i})">✕</button>`}</td></tr>`;
+  if(n>1&&op)g.tx.forEach((t,j)=>{const sl=t.x.sd==='S',fe=Number(t.x.fee)||0,vt=sl?u(a,t.x.c*t.sq-(t.fs||0)):u(a,a.p)*t.x.q,pl=sl?u(a,t.r):vt-u(a,t.x.c*t.x.q+fe);h+=`<tr class="sub"><td>${sl?'Satım':'Alım'} ${j+1}<div class="nm">${dtS(t.x.t)}${fe?` · komisyon ${cu}${f(fe)}`:''}</div></td><td>${f(t.x.q)}</td><td>${cu+f(t.x.c)}</td><td></td><td></td><td>${M(vt)}</td><td class="${cl(pl)}">${sig(pl)}<div class="nm">${sl?'gerçekleşen':'güncel fiyata göre'}</div></td><td><button class="x" aria-label="Düzenle" onclick="event.stopPropagation();editTx(${t.i})">✎</button><button class="x" aria-label="İşlemi sil" onclick="event.stopPropagation();del('hold',${t.i})">✕</button></td></tr>`});
   return h}).join('');
  const H=(k,l)=>`<th class="sh" tabindex="0" onclick="setWs('${k}')" onkeydown="if(event.key==='Enter')setWs('${k}')" aria-sort="${ws.k===k?(ws.d>0?'ascending':'descending'):'none'}">${l}${ws.k===k?(ws.d>0?' ▲':' ▼'):''}</th>`;
  return `<div class="cards"><div class="card"><span>Toplam değer</span><b>${M(tv)}</b></div><div class="card"><span>Gerçekleşmemiş K/Z</span><b class="${cl(tv-tc)}">${sig(tv-tc)}</b><div class="nm ${cl(tv-tc)}">${pc(tc?(tv/tc-1)*100:0)}</div></div><div class="card"><span>Gerçekleşen K/Z (satışlar)</span><b class="${cl(tr)}">${sig(tr)}</b></div><div class="card"><span>Bugünkü değişim</span><b class="${cl(td)}">${sig(td)}</b></div></div>
@@ -233,8 +234,8 @@ function draw(){
 }
 function del(k,i){S[k].splice(i,1);sv();draw()}
 
-function openM(m){mode=m;pend=null;document.getElementById('ov').classList.add('on');search('');setTimeout(()=>{const q=document.getElementById('q');q&&q.focus()},50)}
-function closeM(){document.getElementById('ov').classList.remove('on')}
+function openM(m){mode=m;pend=null;EDI=null;document.getElementById('ov').classList.add('on');search('');setTimeout(()=>{const q=document.getElementById('q');q&&q.focus()},50)}
+function closeM(){EDI=null;document.getElementById('ov').classList.remove('on')}
 function shell(){document.getElementById('md').innerHTML=`<h3>${mode==='fut'?'Pozisyon ekle':'Varlık ekle'}</h3><label for="q">Kısaltma veya isim (ör. WIF, THYAO, AAPL)</label><input id="q" autocomplete="off" oninput="search(this.value)"><div class="rs" id="rs"></div>`}
 let cgT=0,cgR={};
 function rowH(a,sub){return `<div class="r" tabindex="0" onclick="pick('${a.id}')" onkeydown="if(event.key==='Enter')pick('${a.id}')"><div class="l"><span class="sy">${a.s}</span> ${a.n}${sub||tag(a)}</div><div>${a.p?P(a):''}</div></div>`}
@@ -255,7 +256,7 @@ async function cgSearch(q){
   const em=document.getElementById('em');if(em)em.remove()
  }catch(e){el.innerHTML='<div class="nm" style="padding:8px">Coin listesine ulaşılamadı (CoinGecko limiti olabilir).</div>'}
 }
-async function pick(id,sd0){
+async function pick(id,sd0,tx){
  let a=A[id]||cgR[id];if(!a)return;
  if(a.cg&&!A[id]){
   document.getElementById('md').innerHTML='<div class="em">Yükleniyor…</div>';
@@ -278,20 +279,24 @@ async function pick(id,sd0){
  document.getElementById('md').innerHTML=`<h3>${a.s} · ${a.n}${tag(a)}</h3><div class="nm">Güncel fiyat ${P(a)}</div>`+(fu?
  `<div class="row2"><div><label for="sd">Yön</label><select id="sd"><option value="L">Long</option><option value="S">Short</option></select></div><div><label for="lv">Kaldıraç</label><input id="lv" type="number" min="1" max="125" value="10"></div></div>
   <div class="row2"><div><label for="en">Giriş fiyatı ($)</label><input id="en" type="number" step="any" value="${a.p.toPrecision(5)}"></div><div><label for="mg">Marj ($)</label><input id="mg" type="number" step="any" value="500"></div></div>`:
- `<div class="row2"><div><label for="sd2">İşlem</label><select id="sd2"><option value="B">Alım</option><option value="S"${sd0==='S'?' selected':''}>Satım</option></select></div><div><label>Eldeki miktar</label><div style="padding:10px 0">${f(heldQ(a.id))}</div></div></div>
-<div class="row2"><div><label for="am">Miktar</label><input id="am" type="number" step="any" value="1"></div><div><label for="co">İşlem fiyatı (${a.t==='b'?'₺':'$'})</label><input id="co" type="number" step="any" value="${a.p.toPrecision(5)}"></div></div>`)+
- `<div class="dn" id="se" role="alert" style="min-height:18px;margin-top:8px;font-size:13px"></div><div style="display:flex;gap:8px;margin-top:14px"><button class="btn g" onclick="openM(mode)">Geri</button><span class="sp"></span><button class="btn" onclick="save()">Kaydet</button></div>`
+ `<div class="row2"><div><label for="sd2">İşlem</label><select id="sd2"><option value="B">Alım</option><option value="S"${sd0==='S'?' selected':''}>Satım</option></select></div><div><label>Eldeki miktar</label><div style="padding:10px 0">${f(heldQx(a.id,tx?EDI:null))}</div></div></div>
+<div class="row2"><div><label for="am">Miktar</label><input id="am" type="number" step="any" value="${tx?tx.q:1}"></div><div><label for="co">İşlem fiyatı (${a.t==='b'?'₺':'$'})</label><input id="co" type="number" step="any" value="${tx?tx.c:a.p.toPrecision(5)}"></div></div>
+<div class="row2"><div><label for="fe">Komisyon (${a.t==='b'?'₺':'$'}, isteğe bağlı)</label><input id="fe" type="number" step="any" min="0" placeholder="0" value="${tx&&tx.fee?tx.fee:''}"></div><div><label for="dt">Tarih ve saat</label><input id="dt" type="datetime-local" value="${dtLoc(tx&&tx.t?tx.t:Date.now())}" max="${dtLoc(Date.now())}"></div></div>${tx?'<div class="nm">Bu işlemi düzenliyorsunuz.</div>':''}`)+
+ `<div class="dn" id="se" role="alert" style="min-height:18px;margin-top:8px;font-size:13px"></div><div style="display:flex;gap:8px;margin-top:14px"><button class="btn g" onclick="${tx?'closeM()':'openM(mode)'}">${tx?'Vazgeç':'Geri'}</button>${tx?'<button class="btn g" onclick="delTxM()">Sil</button>':''}<span class="sp"></span><button class="btn" onclick="save()">Kaydet</button></div>`
 }
 function g(i){return parseFloat(document.getElementById(i).value)}
 function save(){
  const a=pend;
  if(a.cg&&!S.cg[a.id])S.cg[a.id]={s:a.s,n:a.n,ch:a.ch,cg:a.cg};
  if(mode==='fut'){const lv=g('lv'),e=g('en'),m=g('mg');if(!(lv>=1&&e>0&&m>0))return;const sdf=document.getElementById('sd').value;S.fut.push({id:a.id,side:sdf,lev:lv,e,m});postTrade({kind:'fut',side:sdf==='L'?'long':'short',a,price:e,lev:lv,status:'open'});tab='f'}
- else{const q=g('am'),c=g('co'),sd=document.getElementById('sd2').value;if(!(q>0&&c>=0))return;
-  if(sd==='S'&&q>heldQ(a.id)+1e-9){document.getElementById('se').textContent='Eldeki miktardan fazlasını satamazsınız ('+f(heldQ(a.id))+').';return}
+ else{const q=g('am'),c=g('co'),sd=document.getElementById('sd2').value,fee=Math.max(0,parseFloat(document.getElementById('fe').value)||0),dv=document.getElementById('dt').value,tms=dv?new Date(dv).getTime():Date.now(),sE=m=>{document.getElementById('se').textContent=m};if(!(q>0&&c>=0))return sE('Miktar ve fiyat girin.');
+  if(!(tms>0)||tms>Date.now()+120000)return sE('Tarih gelecekte olamaz.');
+  const hq=heldQx(a.id,EDI);if(sd==='S'&&q>hq+1e-9)return sE('Eldeki miktardan fazlasını satamazsınız ('+f(hq)+').');
   if(CLOUD&&a.cg)sb.from('tracked_coins').upsert({id:a.cg},{onConflict:'id',ignoreDuplicates:true}).then(()=>{},()=>{});
-  const gg=grp().find(z=>z.id===a.id),avg=gg&&gg.q?gg.cost/gg.q:0;
-  S.hold.push({id:a.id,q,c,sd,t:Date.now()});postTrade({kind:'spot',side:sd==='S'?'sell':'buy',a,price:c,status:sd==='S'?'closed':'open',pnl:(sd==='S'&&avg)?(c/avg-1)*100:null});tab='w'}
+  if(EDI!=null&&S.hold[EDI]){S.hold[EDI]=Object.assign({},S.hold[EDI],{q,c,sd,fee:fee||undefined,t:tms});EDI=null;tab='w'}
+  else{const gg=grp().find(z=>z.id===a.id),avg=gg&&gg.q?gg.cost/gg.q:0;
+   S.hold.push({id:a.id,q,c,sd,fee:fee||undefined,t:tms});
+   if(Date.now()-tms<600000)postTrade({kind:'spot',side:sd==='S'?'sell':'buy',a,price:c,status:sd==='S'?'closed':'open',pnl:(sd==='S'&&avg)?(c/avg-1)*100:null});tab='w'}}
  sv();closeM();draw()
 }
 setInterval(()=>{Object.values(A).forEach(a=>{if(!a.live&&!a.stale&&a.p)a.p*=1+(Math.random()-.5)*.003});chkAl();snap();if(!document.getElementById('ov').classList.contains('on')&&due())draw()},1500);
@@ -344,7 +349,7 @@ const PAL=['#3355d6','#0b8f7b','#b7791f','#cf3b57','#7c5cff','#e07b39','#68758f'
 function stats(){
  let bought=0,sold=0,val=0,cnt=0,best=null,miss=0,rl=0;const alloc=[];
  grp().forEach(g=>{const a=A[g.id];cnt+=g.tx.length;if(!a.p){miss++;return}
-  let b=0,pr=0;g.tx.forEach(t=>{if(t.x.sd==='S')pr+=u(a,t.x.c)*t.sq;else b+=u(a,t.x.c)*t.x.q});
+  let b=0,pr=0;g.tx.forEach(t=>{if(t.x.sd==='S')pr+=u(a,t.x.c*t.sq-(t.fs||0));else b+=u(a,t.x.c*t.x.q+(Number(t.x.fee)||0))});
   const v=u(a,a.p)*g.q;bought+=b;sold+=pr;val+=v;rl+=u(a,g.rl);
   if(b>0){const q=(v+pr-b)/b*100;if(!best||q>best.p)best={s:a.s,p:q}}
   if(v>0)alloc.push({s:a.s,v})});
@@ -353,7 +358,7 @@ function stats(){
  (S.fh||[]).forEach(h=>{fm+=h.m;fp+=h.pnl});
  const fu=fm?fp/fm*100:null,tb=bought+fm,ov=tb?(spn+fp)/tb*100:null;
  return{sp,fu,ov,val,cnt,best,alloc,miss,spn,fp,rl,nf:S.fut.length,tb}}
-function snap(){if(!CU)return;const st=stats();if(st.ov==null||st.miss)return;const h=S.hist,l=h[h.length-1];if(l&&Date.now()-l.t<300000)return;h.push({t:Date.now(),p:+st.ov.toFixed(2),e:+(st.tb*(1+st.ov/100)).toFixed(2),b:+st.tb.toFixed(2)});S.hist=compact(h);sv();if(CLOUD)pub()}
+function snap(){if(!CU)return;const st=stats();if(st.ov==null||st.miss)return;const h=S.hist,l=h[h.length-1];if(l&&Date.now()-l.t<300000)return;const cv=chartVals();h.push(Object.assign({t:Date.now(),p:+st.ov.toFixed(2)},cv?{e:+cv.e.toFixed(2),b:+cv.b.toFixed(2),v:2}:{}));S.hist=compact(h);sv();if(CLOUD)pub()}
 function barSvg(it){const mx=Math.max(10,...it.map(i=>Math.abs(i.v||0))),z=160,k=100/mx,hh=it.length*42+8;
  return `<svg viewBox="0 0 320 ${hh}" width="100%" role="img" aria-label="Getiri karşılaştırması"><line x1="${z}" y1="0" x2="${z}" y2="${hh}" style="stroke:var(--ln)"/>`+it.map((i,j)=>{const y=8+j*42,v=i.v||0,w=Math.abs(v)*k;return `<text x="4" y="${y+10}" font-size="11" style="fill:var(--mu)">${i.l}</text><rect x="${v>=0?z:z-w}" y="${y+14}" width="${w}" height="16" rx="4" style="fill:${v>=0?'var(--up)':'var(--dn)'}"/><text x="${v>=0?z+w+4:z-w-4}" y="${y+27}" font-size="12" text-anchor="${v>=0?'start':'end'}" style="fill:var(--tx)">${i.v==null?'—':pc(v)}</text>`}).join('')+'</svg>'}
 function donut(al){const t=al.reduce((s,a)=>s+a.v,0);if(!t)return'<div class="em">Dağılım için fiyatı gelmiş varlık yok.</div>';
@@ -632,15 +637,19 @@ function goHash(){const h=(location.hash||'').slice(1);if(!CU||!h)return;const m
 window.addEventListener('hashchange',goHash);
 let CH={r:'24h',ht:null,scrub:false},CHD=null,WH={r:null,rows:[],t:0};
 async function loadWH(force){if(!CLOUD||!UID)return;const k=CH.r;if(!force&&WH.r===k&&Date.now()-WH.t<240000)return;
- const rg=CHR[k][0];let q=sb.from('wallet_hist').select('ts,e,b,p').eq('user_id',UID);if(rg)q=q.gte('ts',new Date(Date.now()-rg).toISOString());
+ const rg=CHR[k][0];let q=sb.from('wallet_hist').select('ts,e,b,p').eq('user_id',UID).eq('v',2);if(rg)q=q.gte('ts',new Date(Date.now()-rg).toISOString());
  try{const r=await q.order('ts',{ascending:false}).limit(1000);WH={r:k,t:Date.now(),rows:(r.data||[]).reverse().map(x=>({t:Date.parse(x.ts),e:+x.e,b:+x.b}))}}catch(e){WH={r:k,t:Date.now(),rows:[]}}
  if(tab==='o'&&!CH.scrub)draw()}
 const CHR={'24h':[864e5,'24s'],'1w':[7*864e5,'1 Hafta'],'1m':[30*864e5,'1 Ay'],'all':[0,'Tümü']};
 function compact(h){const now=Date.now(),c48=now-48*36e5,c35=now-35*864e5,o=[];let lb=-1;for(const x of h){if(x.t<c35)continue;if(x.t>=c48){o.push(x);continue}const b=Math.floor(x.t/72e5);if(b!==lb){o.push(x);lb=b}}return o}
-function chPts(){const st=stats(),tb=st.tb||0;if(!(tb>0))return [];
- const loc=(S.hist||[]).map(x=>x.e!=null&&x.b!=null?{t:x.t,e:x.e,b:x.b}:{t:x.t,e:tb*(1+x.p/100),b:tb});let h=loc;
+function chartVals(){let cost=0,val=0,miss=0,fp=0;
+ grp().forEach(g=>{if(!g.q)return;const a=A[g.id];if(!a.p){miss++;return}cost+=u(a,g.cost);val+=u(a,a.p)*g.q});
+ S.fut.forEach(x=>{const r=fut(x);if(!r.a.p){miss++;return}fp+=r.pnl});
+ return miss||!(cost>0)?null:{e:val+fp,b:cost}}
+function chPts(){const cv=chartVals();
+ const loc=(S.hist||[]).filter(x=>x.v===2&&x.e!=null&&x.b>0).map(x=>({t:x.t,e:x.e,b:x.b}));let h=loc;
  if(CLOUD&&WH.r===CH.r&&WH.rows.length>=2){const f0=WH.rows[0].t,l0=WH.rows[WH.rows.length-1].t;h=loc.filter(x=>x.t<f0).concat(WH.rows,loc.filter(x=>x.t>l0))}
- if(st.ov!=null&&!st.miss)h.push({t:Date.now(),e:tb*(1+st.ov/100),b:tb});
+ if(cv)h.push({t:Date.now(),e:cv.e,b:cv.b});
  const r=CHR[CH.r][0];if(r)h=h.filter(x=>x.t>=Date.now()-r);
  if(h.length>300){const k=Math.ceil(h.length/300),o=h.filter((_,i)=>i%k===0);if(o[o.length-1]!==h[h.length-1])o.push(h[h.length-1]);h=o}
  return h}
@@ -677,8 +686,8 @@ function walletChart(){
  <circle id="chd" r="5" cx="${ci>=0?xs[ci]:0}" cy="${ci>=0?ys[ci]:0}" stroke-width="2" style="stroke:var(--sf);fill:${col(cc>=0?'up':'dn')};display:${ci>=0?'':'none'}"/>
  <text x="${L}" y="${H-6}" font-size="10" style="fill:var(--mu)">${chT(t0)}</text><text x="${W-R}" y="${H-6}" font-size="10" text-anchor="end" style="fill:var(--mu)">${chT(t1)}</text>
  <text x="${W-R}" y="${T+9}" font-size="10" text-anchor="end" style="fill:var(--mu)">${M(hi)}</text><text x="${W-R}" y="${H-B-3}" font-size="10" text-anchor="end" style="fill:var(--mu)">${M(lo)}</text></svg>
- <div class="nm"><b class="up">■</b> Karda · <b class="dn">■</b> Zararda · ┄ yatırılan tutar. Grafikte parmağınızı kaydırarak o anki değeri görün.</div>
- <div class="nm">Yeni alım eklediğinizde yatırılan tutar ve değer birlikte yükselir.</div>`}
+ <div class="nm"><b class="up">■</b> Karda · <b class="dn">■</b> Zararda · ┄ yatırılan tutar (elde tutulan spotun maliyeti). Grafikte parmağınızı kaydırarak o anki değeri görün.</div>
+ <div class="nm">Grafik cüzdandaki spot varlıkları ve açık vadeli pozisyonların anlık K/Z’sini gösterir. Vadeli marj yatırılan tutara eklenmez, satılan ya da kapanan pozisyonlar grafikten çıkar.</div>`}
 function chIdx(ev){const r=ev.currentTarget.getBoundingClientRect(),fx=(ev.clientX-r.left)/(r.width||1)*CHD.W;let bi=0,bd=1e18;CHD.xs.forEach((x,i)=>{const d=Math.abs(x-fx);if(d<bd){bd=d;bi=i}});return bi}
 function chShow(i){const p=CHD.pts[i],l=document.getElementById('chl'),d=document.getElementById('chd'),x=CHD.xs[i];
  if(l){l.setAttribute('x1',x);l.setAttribute('x2',x);l.style.display=''}
@@ -688,6 +697,12 @@ function chD(ev){if(!CHD)return;if(ev.pointerType==='touch')CH.scrub=true;try{ev
 function chM(ev,force){if(!CHD)return;if(ev.pointerType==='touch'&&!CH.scrub&&!force)return;const i=chIdx(ev);CH.ht=CHD.pts[i].t;chShow(i)}
 function chU(ev){CH.scrub=false;if(ev&&ev.type==='pointerleave'&&ev.pointerType==='mouse'){CH.ht=null;draw()}}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)snap()});
+let EDI=null;
+const dtLoc=t=>{const d=new Date(t),z=n=>String(n).padStart(2,'0');return d.getFullYear()+'-'+z(d.getMonth()+1)+'-'+z(d.getDate())+'T'+z(d.getHours())+':'+z(d.getMinutes())};
+const dtS=t=>t?new Date(t).toLocaleString('tr-TR',{day:'2-digit',month:'2-digit',year:'2-digit',hour:'2-digit',minute:'2-digit'}):'—';
+function heldQx(id,skip){let q=0;S.hold.forEach((x,i)=>{if(x.id===id&&i!==skip)q+=x.sd==='S'?-x.q:x.q});return Math.max(q,0)}
+function editTx(i){const x=S.hold[i];if(!x||!A[x.id])return;mode='hold';EDI=i;document.getElementById('ov').classList.add('on');pick(x.id,x.sd==='S'?'S':'B',x)}
+function delTxM(){if(EDI==null)return;S.hold.splice(EDI,1);EDI=null;sv();closeM();draw()}
 const BN={btc:'BTCUSDT',eth:'ETHUSDT',bnb:'BNBUSDT',sol:'SOLUSDT',xrp:'XRPUSDT',doge:'DOGEUSDT','wif-sol':'WIFUSDT'};
 const bk=sy=>Object.keys(BN).find(k=>BN[k]===sy);
 async function binanceInit(){try{const d=await (await fetch('https://api.binance.com/api/v3/ticker/24hr?symbols='+encodeURIComponent(JSON.stringify(Object.values(BN))))).json();d.forEach(x=>{const a=A[bk(x.symbol)];if(a){a.p=+x.lastPrice;a.o=+x.openPrice;a.live=1;a.wsT=Date.now()}});connectWS()}catch(e){}}
