@@ -77,6 +77,10 @@ label{display:block;font-size:12px;color:var(--mu);margin:10px 0 4px}
 .mini{text-align:center;padding:24px 8px}.mini .mb{font-size:44px;font-weight:800;margin:4px 0}.mini .mr{display:flex;justify-content:space-between;padding:10px 4px;border-top:1px solid var(--ln);text-align:left}
 .chw{touch-action:pan-y;cursor:crosshair;user-select:none;-webkit-user-select:none;display:block}#chi{min-height:64px;cursor:pointer}
 .star{background:none;border:0;cursor:pointer;font-size:18px;line-height:1;padding:0 8px 0 0;color:var(--mu)}.star.on{color:#e0a43b}
+.fab{position:fixed;right:24px;bottom:24px;width:58px;height:58px;border-radius:50%;border:0;background:linear-gradient(135deg,#3355d6,#7c3cff);color:#fff;font-size:32px;line-height:1;box-shadow:0 8px 20px rgba(51,85,214,.45);z-index:16;cursor:pointer;display:flex;align-items:center;justify-content:center;touch-action:manipulation}
+.fab:active{transform:scale(.94)}
+@media (max-width:720px){.fab{right:14px;bottom:calc(84px + env(safe-area-inset-bottom,0px))}}
+.bmi .fab{display:none}
 .ft{margin-top:16px;font-size:12px;color:var(--mu)}
 .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .note{font-size:12px;color:var(--mu);margin-top:8px}
@@ -129,7 +133,8 @@ body{overflow-x:hidden;-webkit-tap-highlight-color:transparent}button,.chip,.btn
 </header>
 <nav id="nav"></nav>
 <main id="v"></main>
-<p class="ft">Kripto fiyatları Binance ve CoinGecko, ABD hisseleri Finnhub ile canlıdır. Borsa İstanbul şimdilik simülasyondur (simüle yazan her şey gerçek veri değildir). Portföy verileri bu tarayıcıda saklanır. (sürüm 17)<span id="srcs"></span></p>
+<p class="ft">Kripto fiyatları Binance ve CoinGecko, ABD hisseleri Finnhub ile canlıdır. Borsa İstanbul şimdilik simülasyondur (simüle yazan her şey gerçek veri değildir). Portföy verileri bu tarayıcıda saklanır. (sürüm 18)<span id="srcs"></span></p>
+<button class="fab" id="fab" onclick="openFab()" aria-label="Hızlı işlem">+</button>
 </div>
 <div class="toast" id="toast" role="status"></div>
 <div class="lg" id="lg"><div class="md" id="lgc" style="max-width:380px"></div></div>
@@ -247,18 +252,18 @@ function draw(){
 }
 function del(k,i){S[k].splice(i,1);sv();draw()}
 
-function openM(m){mode=m;pend=null;EDI=null;document.getElementById('ov').classList.add('on');search('');setTimeout(()=>{const q=document.getElementById('q');q&&q.focus()},50)}
-function closeM(){EDI=null;document.getElementById('ov').classList.remove('on')}
-function shell(){document.getElementById('md').innerHTML=`<h3>${mode==='fut'?'Pozisyon ekle':'Varlık ekle'}</h3><label for="q">Kısaltma veya isim (ör. WIF, THYAO, AAPL)</label><input id="q" autocomplete="off" oninput="search(this.value)"><div class="rs" id="rs"></div>`}
+function openM(m,psd){mode=m;pend=null;EDI=null;PSD=psd||null;document.getElementById('ov').classList.add('on');shell();search('');setTimeout(()=>{const q=document.getElementById('q');q&&q.focus()},50)}
+function closeM(){EDI=null;PSD=null;document.getElementById('ov').classList.remove('on')}
+function shell(){document.getElementById('md').innerHTML=`<h3>${mode==='fut'?'Pozisyon ekle':PSD==='S'?'Satılacak varlığı seçin':'Varlık ekle'}</h3><label for="q">Kısaltma veya isim (ör. WIF, THYAO, AAPL)</label><input id="q" autocomplete="off" oninput="search(this.value)"><div class="rs" id="rs"></div>`}
 let cgT=0,cgR={};
-function rowH(a,sub){return `<div class="r" tabindex="0" onclick="pick('${a.id}')" onkeydown="if(event.key==='Enter')pick('${a.id}')"><div class="l"><span class="sy">${a.s}</span> ${a.n}${sub||tag(a)}</div><div>${a.p?P(a):''}</div></div>`}
+function rowH(a,sub){return `<div class="r" tabindex="0" onclick="pick('${a.id}')" onkeydown="if(event.key==='Enter')pick('${a.id}')"><div class="l"><span class="sy">${a.s}</span> ${a.n}${sub||tag(a)}${heldQ(a.id)>0?'<span class="tag" style="background:var(--ac);color:#fff">Cüzdanda</span>':''}</div><div>${a.p?P(a):''}</div></div>`}
 function search(q){
  if(!document.getElementById('q'))shell();
  q=q.trim().toLowerCase();
- const l=Object.values(A).filter(a=>(mode!=='fut'||a.t==='c')&&(!q||a.s.toLowerCase().startsWith(q)||a.n.toLowerCase().includes(q))).sort(srt).slice(0,80);
- document.getElementById('rs').innerHTML=l.map(a=>rowH(a)).join('')+'<div id="cg"></div>'+(l.length?'':'<div class="em" id="em">Yerel listede yok. Tüm kripto paralar aranıyor…</div>');
+ const l=Object.values(A).filter(a=>(mode!=='fut'||a.t==='c')&&(!q||a.s.toLowerCase().startsWith(q)||a.n.toLowerCase().includes(q))).filter(a=>PSD!=='S'||heldQ(a.id)>0).sort(sortP).slice(0,80);
+ document.getElementById('rs').innerHTML=l.map(a=>rowH(a)).join('')+'<div id="cg"></div>'+(l.length?'':PSD==='S'?'<div class="em" id="em">Cüzdanınızda satılacak varlık yok.</div>':'<div class="em" id="em">Yerel listede yok. Tüm kripto paralar aranıyor…</div>');
  clearTimeout(cgT);
- if(q.length>=2)cgT=setTimeout(()=>cgSearch(q),450)
+ if(q.length>=2&&PSD!=='S')cgT=setTimeout(()=>cgSearch(q),450)
 }
 async function cgSearch(q){
  const el=document.getElementById('cg');if(!el)return;
@@ -269,7 +274,7 @@ async function cgSearch(q){
   const em=document.getElementById('em');if(em)em.remove()
  }catch(e){el.innerHTML='<div class="nm" style="padding:8px">Coin listesine ulaşılamadı (CoinGecko limiti olabilir).</div>'}
 }
-async function pick(id,sd0,tx){
+async function pick(id,sd0,tx){sd0=sd0||PSD||undefined;
  let a=A[id]||cgR[id];if(!a)return;
  if(a.cg&&!A[id]){
   document.getElementById('md').innerHTML='<div class="em">Yükleniyor…</div>';
@@ -294,6 +299,8 @@ async function pick(id,sd0,tx){
   <div class="row2"><div><label for="en">Giriş fiyatı ($)</label><input id="en" type="number" step="any" value="${a.p.toPrecision(5)}"></div><div><label for="mg">Marj ($)</label><input id="mg" type="number" step="any" value="500"></div></div>`:
  `<div class="row2"><div><label for="sd2">İşlem</label><select id="sd2"><option value="B">Alım</option><option value="S"${sd0==='S'?' selected':''}>Satım</option></select></div><div><label>Eldeki miktar</label><div style="padding:10px 0">${f(heldQx(a.id,tx?EDI:null))}</div></div></div>
 <div class="row2"><div><label for="am">Miktar</label><input id="am" type="number" step="any" value="${tx?tx.q:1}"></div><div><label for="co">İşlem fiyatı (${a.t==='b'?'₺':'$'})</label><input id="co" type="number" step="any" value="${tx?tx.c:a.p.toPrecision(5)}"></div></div>
+<div class="chips" style="margin:8px 0 0"><span class="nm">Hızlı miktar</span>${[[.25,'¼'],[.5,'½'],[.75,'¾'],[1,'Tümü']].map(x=>`<button class="chip" onclick="setFrac(${x[0]})">${x[1]}</button>`).join('')}<button class="chip" onclick="setCo()">Güncel fiyat</button></div>
+<div class="row2"><div><label for="am2">Ya da tutar girin (${a.t==='b'?'₺':'$'})</label><input id="am2" type="number" step="any" oninput="qFromAmt()"></div><div></div></div>
 <div class="row2"><div><label for="fe">Komisyon (${a.t==='b'?'₺':'$'}, isteğe bağlı)</label><input id="fe" type="number" step="any" min="0" placeholder="0" value="${tx&&tx.fee?tx.fee:''}"></div><div><label for="dt">Tarih ve saat</label><input id="dt" type="datetime-local" value="${dtLoc(tx&&tx.t?tx.t:Date.now())}" max="${dtLoc(Date.now())}"></div></div>${tx?'<div class="nm">Bu işlemi düzenliyorsunuz.</div>':''}`)+
  `<div class="dn" id="se" role="alert" style="min-height:18px;margin-top:8px;font-size:13px"></div><div style="display:flex;gap:8px;margin-top:14px"><button class="btn g" onclick="${tx?'closeM()':'openM(mode)'}">${tx?'Vazgeç':'Geri'}</button>${tx?'<button class="btn g" onclick="delTxM()">Sil</button>':''}<span class="sp"></span><button class="btn" onclick="save()">Kaydet</button></div>`
 }
@@ -310,7 +317,7 @@ function save(){
   else{const gg=grp().find(z=>z.id===a.id),avg=gg&&gg.q?gg.cost/gg.q:0;
    S.hold.push({id:a.id,q,c,sd,fee:fee||undefined,t:tms});
    if(Date.now()-tms<600000)postTrade({kind:'spot',side:sd==='S'?'sell':'buy',a,price:c,status:sd==='S'?'closed':'open',pnl:(sd==='S'&&avg)?(c/avg-1)*100:null});tab='w'}}
- sv();closeM();draw()
+ sv();closeM();draw();toast('İşlem kaydedildi ✓')
 }
 setInterval(()=>{Object.values(A).forEach(a=>{if(!a.live&&!a.stale&&a.p)a.p*=1+(Math.random()-.5)*.003});chkAl();snap();if(!document.getElementById('ov').classList.contains('on')&&due())draw()},1500);
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeM()});
@@ -711,6 +718,20 @@ function chM(ev,force){if(!CHD)return;if(ev.pointerType==='touch'&&!CH.scrub&&!f
 function chU(ev){CH.scrub=false;if(ev&&ev.type==='pointerleave'&&ev.pointerType==='mouse'){CH.ht=null;draw()}}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)snap()});
 let EDI=null;
+let PSD=null;
+const sortP=(x,y)=>((heldQ(y.id)>0)-(heldQ(x.id)>0))||(((S.fav||[]).includes(y.id))-((S.fav||[]).includes(x.id)))||srt(x,y);
+function setFrac(fr){const a=pend;if(!a||mode==='fut')return;const h=heldQx(a.id,EDI);if(!(h>0)){toast('Bu varlıktan elinizde yok.');return}
+ document.getElementById('sd2').value='S';document.getElementById('am').value=String(fr>=1?+h.toPrecision(12):+(h*fr).toPrecision(8));const m=document.getElementById('am2');if(m)m.value=''}
+function qFromAmt(){const p=parseFloat(document.getElementById('co').value),t=parseFloat(document.getElementById('am2').value);if(p>0&&t>0)document.getElementById('am').value=String(+(t/p).toPrecision(8))}
+function setCo(){const a=pend;if(a&&a.p)document.getElementById('co').value=a.p.toPrecision(5)}
+function fabSell(id,fr){mode='hold';pend=null;EDI=null;PSD='S';document.getElementById('ov').classList.add('on');pick(id,'S').then(()=>setFrac(fr))}
+function openFab(){mode='hold';pend=null;EDI=null;PSD=null;document.getElementById('ov').classList.add('on');
+ const hs=grp().filter(g=>g.q>0&&A[g.id]&&A[g.id].p).map(g=>({a:A[g.id],q:g.q,v:u(A[g.id],A[g.id].p)*g.q})).sort((x,y)=>y.v-x.v).slice(0,8);
+ document.getElementById('md').innerHTML=`<h3>Hızlı işlem</h3>
+ <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><button class="btn" onclick="openM('hold')">＋ Alım ekle</button><button class="btn g" onclick="openM('hold','S')">Satım ekle</button><button class="btn g" onclick="openM('fut')">⚡ Vadeli pozisyon</button>${CLOUD?'<button class="btn g" onclick="openSearch()">🔍 Kullanıcı ara</button>':'<button class="btn g" onclick="closeM();setTab(\'m\')">📊 Piyasalar</button>'}</div>
+ ${hs.length?'<div class="nm" style="margin:14px 0 4px">Cüzdanımdakiler için hızlı satış</div>'+hs.map(h=>`<div class="r" style="cursor:default"><div class="l"><b>${h.a.s}</b> <span class="nm">${f(h.q)} · ${M(h.v)}</span></div><button class="chip" onclick="fabSell('${h.a.id}',.5)">½ sat</button><button class="chip" onclick="fabSell('${h.a.id}',1)">Tümünü sat</button></div>`).join(''):'<div class="nm" style="margin-top:12px">Cüzdanınızda henüz varlık yok. “Alım ekle” ile başlayın.</div>'}
+ <div style="display:flex;margin-top:14px"><span class="sp"></span><button class="btn g" onclick="closeM()">Kapat</button></div>`}
+
 const dtLoc=t=>{const d=new Date(t),z=n=>String(n).padStart(2,'0');return d.getFullYear()+'-'+z(d.getMonth()+1)+'-'+z(d.getDate())+'T'+z(d.getHours())+':'+z(d.getMinutes())};
 const dtS=t=>t?new Date(t).toLocaleString('tr-TR',{day:'2-digit',month:'2-digit',year:'2-digit',hour:'2-digit',minute:'2-digit'}):'—';
 function heldQx(id,skip){let q=0;S.hold.forEach((x,i)=>{if(x.id===id&&i!==skip)q+=x.sd==='S'?-x.q:x.q});return Math.max(q,0)}
