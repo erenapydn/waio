@@ -6,6 +6,7 @@
 <meta name="claude:search" content="WAIO (WAllInOne) is a market tracking prototype. Browse crypto, Borsa Istanbul, S&P 500 and Nasdaq assets, search coins by ticker and pick the right one, keep a wallet portfolio and futures positions with live profit and loss. Prices are simulated. Looks like a dark finance terminal dashboard.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#3355d6">
+<script>try{var _t=localStorage.getItem("waio_theme");if(_t==="dark"||_t==="light")document.documentElement.setAttribute("data-theme",_t)}catch(e){}</script>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -126,14 +127,13 @@ body{overflow-x:hidden;-webkit-tap-highlight-color:transparent}button,.chip,.btn
  <button class="chip" id="srb" onclick="openSearch()" style="display:none" aria-label="Kullanıcı ara">🔍</button>
  <button class="chip" id="bell" onclick="openAl()" aria-label="Uyarılar">🔔<span id="bc"></span></button>
  <span class="live" id="who"></span>
- <button class="chip" onclick="logout()">Çıkış</button>
- <button class="chip" onclick="openSet()">API</button>
+ <button class="chip" onclick="openSet2()" aria-label="Ayarlar">⚙️</button>
  <button class="chip" id="cur" onclick="setCur()">USD</button>
  <div class="live"><i></i>Canlı (simülasyon)</div>
 </header>
 <nav id="nav"></nav>
 <main id="v"></main>
-<p class="ft">Kripto fiyatları Binance ve CoinGecko, ABD hisseleri Finnhub ile canlıdır. Borsa İstanbul şimdilik simülasyondur (simüle yazan her şey gerçek veri değildir). Portföy verileri bu tarayıcıda saklanır. (sürüm 18)<span id="srcs"></span></p>
+<p class="ft">Kripto fiyatları Binance ve CoinGecko, ABD hisseleri Finnhub ile canlıdır. Borsa İstanbul şimdilik simülasyondur (simüle yazan her şey gerçek veri değildir). Portföy verileri bu tarayıcıda saklanır. (sürüm 19)<span id="srcs"></span></p>
 <button class="fab" id="fab" onclick="openFab()" aria-label="Hızlı işlem">+</button>
 </div>
 <div class="toast" id="toast" role="status"></div>
@@ -167,7 +167,7 @@ let CU=null;
 let svT=0,pbT=0;
 const sv=()=>{if(!CU)return;if(CLOUD){clearTimeout(svT);svT=setTimeout(cloudSave,1500);clearTimeout(pbT);pbT=setTimeout(pub,4000);return}try{localStorage.setItem('waio_d:'+CU,JSON.stringify(S))}catch(e){}};
 function loadUser(u,dd){CU=u;let d=dd||{};if(!dd)try{d=JSON.parse(localStorage.getItem('waio_d:'+u)||'{}')}catch(e){}
- S=Object.assign({hold:[],fut:[],cur:'USD',cg:{},alerts:[],alKey:{},thr:5,prof:{},hist:[],fh:[],fav:[]},d);S.cg=S.cg||{};
+ S=Object.assign({hold:[],fut:[],cur:'USD',cg:{},alerts:[],alKey:{},thr:5,prof:{},hist:[],fh:[],fav:[],onb:{},notif:{}},d);S.cg=S.cg||{};
  Object.keys(S.cg).forEach(k=>{const c=S.cg[k];if(!A[k])A[k]={id:k,s:c.s,n:c.n,t:'c',ch:c.ch,cg:c.cg,p:0,o:0,i:99};useCache(A[k])});
  S.hold=(S.hold||[]).filter(x=>A[x.id]);S.fut=(S.fut||[]).filter(x=>A[x.id]);
  tab=CLOUD?'h':'o';flt='ov';document.getElementById('lg').classList.remove('on');document.querySelector('.w').style.display='';
@@ -226,10 +226,10 @@ function viewW(){
   if(n>1&&op)g.tx.forEach((t,j)=>{const sl=t.x.sd==='S',fe=Number(t.x.fee)||0,vt=sl?u(a,t.x.c*t.sq-(t.fs||0)):u(a,a.p)*t.x.q,pl=sl?u(a,t.r):vt-u(a,t.x.c*t.x.q+fe);h+=`<tr class="sub"><td>${sl?'Satım':'Alım'} ${j+1}<div class="nm">${dtS(t.x.t)}${fe?` · komisyon ${cu}${f(fe)}`:''}</div></td><td>${f(t.x.q)}</td><td>${cu+f(t.x.c)}</td><td></td><td></td><td>${M(vt)}</td><td class="${cl(pl)}">${sig(pl)}<div class="nm">${sl?'gerçekleşen':'güncel fiyata göre'}</div></td><td><button class="x" aria-label="Düzenle" onclick="event.stopPropagation();editTx(${t.i})">✎</button><button class="x" aria-label="İşlemi sil" onclick="event.stopPropagation();del('hold',${t.i})">✕</button></td></tr>`});
   return h}).join('');
  const H=(k,l)=>`<th class="sh" tabindex="0" onclick="setWs('${k}')" onkeydown="if(event.key==='Enter')setWs('${k}')" aria-sort="${ws.k===k?(ws.d>0?'ascending':'descending'):'none'}">${l}${ws.k===k?(ws.d>0?' ▲':' ▼'):''}</th>`;
- return `<div class="cards"><div class="card"><span>Toplam değer</span><b>${M(tv)}</b></div><div class="card"><span>Gerçekleşmemiş K/Z</span><b class="${cl(tv-tc)}">${sig(tv-tc)}</b><div class="nm ${cl(tv-tc)}">${pc(tc?(tv/tc-1)*100:0)}</div></div><div class="card"><span>Gerçekleşen K/Z (satışlar)</span><b class="${cl(tr)}">${sig(tr)}</b></div><div class="card"><span>Bugünkü değişim</span><b class="${cl(td)}">${sig(td)}</b></div></div>
+ return onbCard()+`<div class="cards"><div class="card"><span>Toplam değer</span><b>${M(tv)}</b></div><div class="card"><span>Gerçekleşmemiş K/Z</span><b class="${cl(tv-tc)}">${sig(tv-tc)}</b><div class="nm ${cl(tv-tc)}">${pc(tc?(tv/tc-1)*100:0)}</div></div><div class="card"><span>Gerçekleşen K/Z (satışlar)</span><b class="${cl(tr)}">${sig(tr)}</b></div><div class="card"><span>Bugünkü değişim</span><b class="${cl(td)}">${sig(td)}</b></div></div>
  <div class="chips"><b>Portföy</b><span class="sp"></span><button class="chip" onclick="setTab('i')">▣ Mini görünüm</button> <button class="btn" onclick="openM('hold')">+ İşlem ekle (alım / satım)</button></div>
  <div class="chips msort">${[['v','Değer'],['k','K/Z'],['c','24s'],['q','Miktar'],['s','A-Z']].map(x=>`<button class="chip ${ws.k===x[0]?'on':''}" onclick="setWs('${x[0]}')">${x[1]}${ws.k===x[0]?(ws.d>0?' ▲':' ▼'):''}</button>`).join('')}</div>
- <div class="tw">${S.hold.length?`<table class="rt tW"><tr>${H('s','Varlık')}${H('q','Miktar')}${H('ac','Ort. maliyet')}${H('p','Fiyat')}${H('c','24s')}${H('v','Değer')}${H('k','Kâr/Zarar')}<th></th></tr>${rows}</table>`:'<div class="em">Henüz işlem yok. Alım ekleyerek başlayın.</div>'}</div>
+ <div class="tw">${S.hold.length?`<table class="rt tW"><tr>${H('s','Varlık')}${H('q','Miktar')}${H('ac','Ort. maliyet')}${H('p','Fiyat')}${H('c','24s')}${H('v','Değer')}${H('k','Kâr/Zarar')}<th></th></tr>${rows}</table>`:'<div class="em">Henüz işlem yok.<div style="margin-top:10px"><button class="btn" onclick="openM(\'hold\')">+ İlk alımını ekle</button></div></div>'}</div>
  <p class="note">Maliyet ağırlıklı ortalama yöntemiyle hesaplanır. Satış ortalama maliyeti değiştirmez; kalan miktarın maliyetini düşürür ve kârı ya da zararı gerçekleşen K/Z olarak ayrı gösterir. Birleşen satıra dokunarak işlemleri görebilir ve silebilirsiniz.${S.hold.some(x=>A[x.id]&&A[x.id].stale)?' * işaretli fiyatlar son bilinen değerdir, güncel veri alınamadı.':''}</p>`
 }
 function fut(x){const a=A[x.id],sz=x.m*x.lev/x.e,dir=x.side==='L'?1:-1,pnl=a.p?(a.p-x.e)*sz*dir:0,liq=x.side==='L'?x.e*(1-1/x.lev+.005):x.e*(1+1/x.lev-.005);return{a,sz,pnl,liq,roe:pnl/x.m*100}}
@@ -240,7 +240,7 @@ function viewF(){
   return `<tr><td><span class="sy">${a.s}</span>${tag(a)}<div class="nm">${a.n}</div></td><td class="${x.side==='L'?'up':'dn'}">${x.side==='L'?'Long':'Short'} ${x.lev}x</td><td>$${f(x.e)}</td><td>$${f(a.p)}</td><td>${M(x.m)}</td><td class="${cl(r.pnl)}">${sig(r.pnl)}<div class="nm ${cl(r.pnl)}">ROE ${pc(r.roe)}</div></td><td ${near?'class="dn"':''}>$${f(r.liq)}${near?'<div class="nm dn">Tasfiyeye yakın</div>':''}</td><td><button class="chip" style="padding:2px 10px;font-size:12px" onclick="closeFut(${i})">Kapat</button> <button class="x" aria-label="Sil" onclick="del('fut',${i})">✕</button></td></tr>`}).join('');
  return `<div class="cards"><div class="card"><span>Açık pozisyon</span><b>${S.fut.length}</b></div><div class="card"><span>Toplam marj</span><b>${M(tm)}</b></div><div class="card"><span>Gerçekleşmemiş K/Z</span><b class="${cl(tp)}">${sig(tp)}</b></div></div>
  <div class="chips"><b>Vadeli işlemler</b><span class="sp"></span><button class="btn" onclick="openM('fut')">+ Pozisyon ekle</button></div>
- <div class="tw">${S.fut.length?`<table class="rt tF"><tr><th>Varlık</th><th>Yön</th><th>Giriş</th><th>Fiyat</th><th>Marj</th><th>K/Z</th><th>Tasfiye (yaklaşık)</th><th></th></tr>${rows}</table>`:'<div class="em">Açık pozisyon yok. Pozisyon ekleyerek takibe başlayın.</div>'}</div>
+ <div class="tw">${S.fut.length?`<table class="rt tF"><tr><th>Varlık</th><th>Yön</th><th>Giriş</th><th>Fiyat</th><th>Marj</th><th>K/Z</th><th>Tasfiye (yaklaşık)</th><th></th></tr>${rows}</table>`:'<div class="em">Açık pozisyon yok.<div style="margin-top:10px"><button class="btn" onclick="openM(\'fut\')">+ Pozisyon ekle</button></div></div>'}</div>
  <p class="note">Tasfiye fiyatı basit bir yaklaşıktır; gerçek değer borsanın bakım marjına göre değişir.</p>`
 }
 function draw(){
@@ -340,7 +340,7 @@ async function cgTop(){
 let tt=0;function toast(m){const t=document.getElementById('toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),8000)}
 function updBell(){const n=(S.alerts||[]).filter(a=>!a.r).length,b=document.getElementById('bc');try{if(navigator.setAppBadge){n?navigator.setAppBadge(n):navigator.clearAppBadge()}}catch(e){}if(b)b.innerHTML=n?`<span class="bd">${n}</span>`:''}
 function chkAl(){
- if(!CU)return;
+ if(!CU||!nf('alarm'))return;
  const th=S.thr||5,ids=new Set(grp().filter(g=>g.q>0).map(g=>g.id));S.fut.forEach(x=>ids.add(x.id));
  const msgs=[],dk=new Date().toDateString();
  ids.forEach(id=>{const a=A[id];if(!a||!a.live||!a.p||!a.o)return;const c=ch(a);if(Math.abs(c)<=th)return;
@@ -396,8 +396,8 @@ function viewO(){
  const base=ti===0?-20:T[2],pr=nx?Math.max(0,Math.min(1,((has?st.ov:-20)-base)/(nx[2]-base))):1;
  const av=S.prof.img?`<img class="av" src="${S.prof.img}" alt="Profil fotoğrafı">`:`<div class="av">${E(raw.charAt(0).toUpperCase())}</div>`;
  const sc=(l,v,sub)=>`<div class="card"><span>${l}</span><b class="${v==null?'':cl(v)}">${v==null?'—':pc(v)}</b><div class="nm">${sub}</div></div>`;
- const bd=[['🚀','İlk adım','En az 1 işlem ekle',st.cnt>=1],['🧺','Çeşitlendirme','5 farklı varlık tut',st.alloc.length>=5],['💰','Kâr realize','Satışla kâr elde et',st.rl>0],['⚡','Vadeli cesareti','Açık vadeli pozisyon aç',st.nf>0],['📈','%10 kulübü','Genel getiri %10 üstü',has&&st.ov>=10],['🛡️','Vadelide yeşil','Vadeli ROE pozitif',st.fu!=null&&st.fu>0]];
- return `<div class="hero">${av}<div style="flex:1;min-width:180px"><h2>${E(raw)}</h2>${CLOUD?`<div class="nm">@${E(CU)}</div>`:''}<span class="tb">${T[1]} ${T[0]}</span><div class="nm" style="margin-top:6px">${st.cnt} işlem · ${st.alloc.length} aktif varlık · ${st.nf} vadeli pozisyon</div></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn g" onclick="openProf()">Profili düzenle</button>${CLOUD?'<button class="btn g" onclick="openPriv()">Gizlilik</button>':''}<button class="btn" onclick="openShare()">Başarını paylaş</button><button class="btn g" onclick="openShare('w')">Haftalık kart</button></div></div>
+ const bd=[['🚀','İlk adım','En az 1 işlem ekle',st.cnt>=1],['🧺','Çeşitlendirme','5 farklı varlık tut',st.alloc.length>=5],['💰','Kâr realize','Satışla kâr elde et',st.rl>0],['⚡','Vadeli cesareti','Açık vadeli pozisyon aç',st.nf>0],['📈','%10 kulübü','Genel getiri %10 üstü',has&&st.ov>=10],['🛡️','Vadelide yeşil','Vadeli ROE pozitif',st.fu!=null&&st.fu>0],['🎯','Hazırım','Başlangıç rehberini tamamla',onbDone()]];
+ return onbCard()+`<div class="hero">${av}<div style="flex:1;min-width:180px"><h2>${E(raw)}</h2>${CLOUD?`<div class="nm">@${E(CU)}</div>`:''}<span class="tb">${T[1]} ${T[0]}</span><div class="nm" style="margin-top:6px">${st.cnt} işlem · ${st.alloc.length} aktif varlık · ${st.nf} vadeli pozisyon</div></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn g" onclick="openProf()">Profili düzenle</button>${CLOUD?'<button class="btn g" onclick="openPriv()">Gizlilik</button>':''}<button class="btn" onclick="openShare()">Başarını paylaş</button><button class="btn g" onclick="openShare('w')">Haftalık kart</button></div></div>
  ${has?'':'<div class="card em" style="margin-bottom:12px">Henüz veri yok. Cüzdan sekmesinden alım ekleyin, başarı kartınız burada oluşsun.</div>'}
  <div class="cards">${sc('Genel getiri',st.ov,'spot + vadeli birlikte')}${sc('Spot K/Z (toplam işleme göre)',st.sp,st.sp==null?'alım yok':sig(st.spn))}${sc('Vadeli K/Z (marja göre)',st.fu,st.fu==null?'pozisyon yok':sig(st.fp))}</div>
  <div class="card" style="margin-bottom:12px"><h3>${T[1]} ${T[0]} ${nx?`→ ${nx[1]} ${nx[0]}`:'· zirvedesiniz'}</h3><div class="pbar" role="progressbar" aria-valuenow="${Math.round(pr*100)}" aria-valuemin="0" aria-valuemax="100"><i style="width:${pr*100}%"></i></div><div class="nm">${nx?(has?`${nx[0]} seviyesine %${Math.max(0,nx[2]-st.ov).toFixed(1)} getiri kaldı`:`${nx[0]} seviyesi için %${nx[2]} getiri gerekir`):'Tüm seviyeleri geçtiniz.'}</div><div class="nm">Seviyeler: Bronz %0 · Gümüş %5 · Altın %15 · Platin %30 · Elmas %60</div></div>
@@ -522,7 +522,7 @@ function feedCard(t,noUser){
  const res=lp==null?(open?'<span class="nm">…</span>':''):`<div style="text-align:right"><b class="${cl(lp)}" style="font-size:18px">${pc(lp)}</b><div class="nm">${liq?'tasfiye oldu':open?'anlık K/Z':'sonuç'}</div></div>`;
  return `<div class="card" style="margin-bottom:10px;display:flex;gap:12px;align-items:center">${noUser?'':avSm(p)}<div style="flex:1"><div>${noUser?'':`<a class="lk" onclick="openUser('${E(t.user_id)}')">@${E(p.username||'')}</a> `}${txt}</div>${l2?`<div class="nm">${l2}</div>`:''}<div class="nm">${ago(t.created_at)} · ${open?'açık':'kapandı'}</div></div>${res}</div>`}
 function viewH(){
- const h='<div class="chips"><b>Ana sayfa</b><span class="sp"></span><button class="btn" onclick="openSearch()">🔍 Kullanıcı ara</button></div>';
+ const h=onbCard()+'<div class="chips"><b>Ana sayfa</b><span class="sp"></span><button class="btn" onclick="openSearch()">🔍 Kullanıcı ara</button></div>';
  if(FEED==null)return h+'<div class="em">Yükleniyor…</div>';
  if(!FEED.length)return h+'<div class="card em">Akışınız boş. Kullanıcı adıyla arayıp kişileri takip edin. İşlemlerini paylaşmayı seçenlerin hareketleri burada görünür.</div>';
  return h+FEED.map(t=>feedCard(t)).join('')}
@@ -638,7 +638,7 @@ function viewL(){
 function viewI(){let tv=0,td=0;const rows=[];grp().forEach(g=>{const a=A[g.id];if(!a.p||!g.q)return;const v=u(a,a.p)*g.q;tv+=v;td+=v-v/(1+ch(a)/100);rows.push({a,v})});rows.sort((x,y)=>y.v-x.v);
  return `<div class="mini"><div class="nm">WAIO · Cüzdan</div><div class="mb">${M(tv)}</div><div class="${cl(td)}" style="font-size:20px;font-weight:700">${sig(td)} bugün</div><div style="margin-top:18px">${rows.slice(0,5).map(r=>`<div class="mr"><b>${r.a.s}</b><span>${M(r.v)}</span><span class="${cl(ch(r.a))}">${pc(ch(r.a))}</span></div>`).join('')||'<div class="nm">Cüzdanda varlık yok.</div>'}</div><div class="nm" style="margin-top:14px">Güncelleme: ${new Date().toLocaleTimeString('tr-TR')}</div><div style="margin-top:14px"><button class="chip" onclick="setTab('w')">← Cüzdan</button></div></div>`}
 // ---- gerçek zamanlı bildirim, anlık push, yönlendirme
-function rt(){if(!CLOUD||!UID)return;try{sb.removeAllChannels();sb.channel('tr').on('postgres_changes',{event:'INSERT',schema:'public',table:'trades'},pl=>{const t=pl.new;if(t&&FOLSET.has(t.user_id)){toast('Takip ettiğin biri yeni işlem yaptı');loadFeed()}}).subscribe()}catch(e){}}
+function rt(){if(!CLOUD||!UID)return;try{sb.removeAllChannels();sb.channel('tr').on('postgres_changes',{event:'INSERT',schema:'public',table:'trades'},pl=>{const t=pl.new;if(t&&FOLSET.has(t.user_id)){if(nf('follow'))toast('Takip ettiğin biri yeni işlem yaptı');loadFeed()}}).subscribe()}catch(e){}}
 function swReg(){try{if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}}
 const b64u=x=>{const p='='.repeat((4-x.length%4)%4),b=(x+p).replace(/-/g,'+').replace(/_/g,'/'),r=atob(b);return Uint8Array.from(r,c=>c.charCodeAt(0))};
 async function pushOn(){
@@ -718,6 +718,51 @@ function chM(ev,force){if(!CHD)return;if(ev.pointerType==='touch'&&!CH.scrub&&!f
 function chU(ev){CH.scrub=false;if(ev&&ev.type==='pointerleave'&&ev.pointerType==='mouse'){CH.ht=null;draw()}}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)snap()});
 let EDI=null;
+const nf=k=>!(S.notif&&S.notif[k]===false);
+function setNf(k,v){S.notif=Object.assign({},S.notif,{[k]:!!v});sv()}
+// ---- tema
+function applyTheme(){let t='auto';try{t=localStorage.getItem('waio_theme')||'auto'}catch(e){}const r=document.documentElement;if(r){if(t==='auto')r.removeAttribute('data-theme');else r.setAttribute('data-theme',t)}
+ const m=document.querySelector('meta[name="theme-color"]'),dk=t==='dark'||(t==='auto'&&window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches);if(m)m.setAttribute('content',dk?'#0e1526':'#3355d6')}
+function setTheme(t){try{localStorage.setItem('waio_theme',t)}catch(e){}applyTheme();openSet2()}
+function setCurTo(c){S.cur=c;sv();draw();openSet2()}
+// ---- başlangıç rehberi
+let onbSeen=false;
+function onbSteps(){
+ const third=CLOUD?{t:'Birini takip et',d:'Kullanıcı adıyla ara ve takip et; işlemlerini Ana Sayfa’da gör.',done:FOLSET.size>0,b:'Kullanıcı ara',f:'openSearch()'}:{t:'Bir varlığı favorile',d:'Piyasalar listesinde ☆ simgesine dokun.',done:(S.fav||[]).length>0,b:'Piyasalar',f:"setTab('m')"};
+ return [{t:'Profil fotoğrafı ekle',d:'Sıralamada ve profilinde görünür.',done:!!(S.prof&&S.prof.img),b:'Ekle',f:'openProf()'},{t:'İlk alımını gir',d:'Cüzdanını oluştur, kâr/zarar canlı hesaplansın.',done:S.hold.length>0,b:'Alım ekle',f:"openM('hold')"},third]}
+function onbDone(){return onbSteps().every(x=>x.done)}
+function onbCard(){if(!CU||(S.onb&&S.onb.hide))return '';const st=onbSteps(),n=st.filter(x=>x.done).length;
+ if(n===st.length){if(!(S.onb&&S.onb.done)){S.onb=Object.assign({},S.onb,{done:true});sv();if(onbSeen)toast('Tebrikler! Başlangıç rehberini tamamladın 🎯 Profilinde yeni bir rozet kazandın.')}return ''}
+ onbSeen=true;
+ return `<div class="card" style="margin-bottom:12px"><div style="display:flex;align-items:center"><h3 style="margin:0;flex:1">Başlangıç rehberi · ${n}/${st.length}</h3><button class="x" aria-label="Rehberi gizle" onclick="onbHide()">✕</button></div><div class="pbar"><i style="width:${n/st.length*100}%"></i></div>`+st.map(x=>`<div class="r" style="cursor:default;gap:10px"><span style="font-size:20px">${x.done?'✅':'⬜'}</span><div class="l"><b${x.done?' style="text-decoration:line-through;opacity:.6"':''}>${x.t}</b><div class="nm">${x.d}</div></div>${x.done?'':`<button class="chip" onclick="${x.f}">${x.b}</button>`}</div>`).join('')+'</div>'}
+function onbHide(){S.onb=Object.assign({},S.onb,{hide:true});sv();draw()}
+// ---- ayarlar
+function openSet2(){document.getElementById('ov').classList.add('on');
+ let th='auto';try{th=localStorage.getItem('waio_theme')||'auto'}catch(e){}
+ const ch=(on,l,fn)=>`<button class="chip ${on?'on':''}" onclick="${fn}">${l}</button>`,
+  nfc=(k,l)=>`<label class="tg"><input type="checkbox" ${nf(k)?'checked':''} onchange="setNf('${k}',this.checked)"> ${l}</label>`;
+ document.getElementById('md').innerHTML=`<h3>Ayarlar</h3>
+ <div class="nm">${CLOUD?'Hesap: <b>@'+E(CU)+'</b>':'Yerel mod · <b>'+E(CU)+'</b>'}</div>
+ <div class="nm" style="margin-top:14px"><b>Görünüm</b></div>
+ <div class="chips">${ch(th==='auto','Otomatik',"setTheme('auto')")}${ch(th==='light','☀️ Açık',"setTheme('light')")}${ch(th==='dark','🌙 Koyu',"setTheme('dark')")}</div>
+ <div class="nm"><b>Para birimi</b></div>
+ <div class="chips">${ch(S.cur==='USD','USD ($)',"setCurTo('USD')")}${ch(S.cur==='TRY','TRY (₺)',"setCurTo('TRY')")}</div>
+ <div class="nm" style="margin-top:10px"><b>Bildirimler</b></div>
+ ${nfc('alarm','Fiyat uyarıları (24 saatte eşiği aşan hareket)')}${CLOUD?nfc('follow','Takip ettiklerimin yeni işlemleri'):''}${CLOUD?nfc('weekly','Haftalık özet hatırlatması'):''}
+ <div class="chips"><button class="chip" onclick="askN()">Anlık bildirimleri aç</button>${CLOUD?'<button class="chip" onclick="pushOff()">Kapat</button>':''}<button class="chip" onclick="openAl()">Uyarı eşiği ve geçmişi</button></div>
+ ${CLOUD?'<div class="nm" style="margin-top:10px"><b>Gizlilik</b></div><div class="chips"><button class="chip" onclick="openPriv()">Gizlilik ayarları</button></div>':'<div class="nm" style="margin-top:10px"><b>Veri</b></div><div class="chips"><button class="chip" onclick="openSet()">Finnhub API anahtarı</button></div>'}
+ <div class="nm" style="margin-top:14px"><b>Oturum</b></div>
+ <div class="chips"><button class="btn g" onclick="closeM();logout()">Çıkış yap</button>${CLOUD?'<button class="btn g" style="color:var(--dn);border-color:var(--dn)" onclick="askDel()">Hesabı sil</button>':''}</div>
+ <div id="delbox"></div>
+ <div style="display:flex;margin-top:14px;align-items:center"><span class="nm">WAIO · sürüm 19</span><span class="sp"></span><button class="btn" onclick="closeM()">Kapat</button></div>`}
+function askDel(){document.getElementById('delbox').innerHTML=`<div class="card" style="border-color:var(--dn);margin-top:10px"><div style="font-size:14px">Hesabınız, portföyünüz, işlemleriniz, takipleriniz ve profiliniz <b>kalıcı olarak silinir</b>. Bu işlem geri alınamaz.</div><label for="dc">Onaylamak için kullanıcı adınızı yazın: <b>${E(CU)}</b></label><input id="dc" autocomplete="off" autocapitalize="none"><div id="de" class="dn" role="alert" style="min-height:18px;font-size:13px"></div><button class="btn" style="background:var(--dn);border-color:var(--dn);width:100%" onclick="doDel()">Hesabımı kalıcı olarak sil</button></div>`}
+async function doDel(){const de=document.getElementById('de'),v=document.getElementById('dc').value.trim().toLowerCase();
+ if(v!==String(CU).toLowerCase()){de.textContent='Kullanıcı adı eşleşmiyor.';return}
+ try{const r=await sb.rpc('delete_my_account');if(r.error){de.textContent='Silinemedi: '+r.error.message;return}}catch(e){de.textContent='Silinemedi.';return}
+ try{const rg=await navigator.serviceWorker.ready,sb2=await rg.pushManager.getSubscription();if(sb2)await sb2.unsubscribe()}catch(e){}
+ try{localStorage.removeItem('waio_rm');localStorage.removeItem('waio_px')}catch(e){}
+ closeM();logout();setTimeout(()=>toast('Hesabınız silindi.'),300)}
+
 let PSD=null;
 const sortP=(x,y)=>((heldQ(y.id)>0)-(heldQ(x.id)>0))||(((S.fav||[]).includes(y.id))-((S.fav||[]).includes(x.id)))||srt(x,y);
 function setFrac(fr){const a=pend;if(!a||mode==='fut')return;const h=heldQx(a.id,EDI);if(!(h>0)){toast('Bu varlıktan elinizde yok.');return}
@@ -787,6 +832,7 @@ function logout(){if(CLOUD){try{sb.removeAllChannels()}catch(e){}sb.auth.signOut
  CU=null;S={hold:[],fut:[],cur:'USD',cg:{}};Object.keys(A).filter(k=>k.startsWith('cg:')).forEach(k=>delete A[k]);showAuth()}
 document.getElementById('lgc').addEventListener('keydown',e=>{if(e.key==='Enter')submitAuth()});
 let su=null;try{su=localStorage.getItem('waio_sess')||sessionStorage.getItem('waio_sess')}catch(e){}
+applyTheme();
 if(CLOUD){document.querySelector('.w').style.display='none';Promise.race([sb.auth.getSession(),new Promise((_,j)=>setTimeout(j,6000))]).then(r=>{if(r.data.session)bootCloud(r.data.session.user);else showAuth()},()=>showAuth())}else if(su&&users()[su])loadUser(su);else showAuth();
 
 </script>
