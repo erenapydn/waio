@@ -1504,7 +1504,7 @@
         // 1. SUPABASE BAĞLANTI AYARLARI
         // =========================================================================
         const DEFAULT_SUPABASE_URL = "https://diojveksjshnuyigrfcq.supabase.co";
-        const DEFAULT_SUPABASE_ANON_KEY = "BURAYA_SUPABASE_KEY_YAPISTIRIN";
+        const DEFAULT_SUPABASE_ANON_KEY = "sb_publishable_KLxjGlDEsZTd3KVoqEji2Q_Uy0b_gLB";
 
         const MASTER_CHEF_ACCOUNT = Object.freeze({
             phone: '05387265047',
@@ -1751,7 +1751,7 @@ notify pgrst, 'reload schema';`;
             } catch (_) {}
             url = normalizeSupabaseUrl(url);
             key = String(key || '').trim();
-            if (key === 'BURAYA_SUPABASE_KEY_YAPISTIRIN') key = '';
+            if (key === 'sb_publishable_KLxjGlDEsZTd3KVoqEji2Q_Uy0b_gLB') key = '';
             return { url, key };
         }
 
