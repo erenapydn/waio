@@ -159,7 +159,7 @@ body{overflow-x:hidden;-webkit-tap-highlight-color:transparent}button,.chip,.btn
 window.onerror=function(m,u,l){var d=document.createElement('div');d.style.cssText='position:fixed;bottom:0;left:0;right:0;background:#cf3b57;color:#fff;padding:8px 12px;font:13px system-ui;z-index:99';d.textContent='Hata: '+m+' (satır '+l+')';document.body.appendChild(d)};
 // Sosyal özellikler için Supabase bilgilerinizi buraya yazın (Project Settings > API). Boş bırakılırsa site yerel modda çalışır.
 const CFG={url:'https://hxanaggtyotblrytrcqv.supabase.co',key:'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imh4YW5hZ2d0eW90YmxyeXRyY3F2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTcyMjY4MTUsImV4cCI6MjExMjgwMjgxNX0.4Rv92-GRlmgguwx3q4-2dPCB-vvOWVOh_EiozoUXba8'};
-const LEGAL={name:'',email:'',city:''}; // Kullanım şartları ve gizlilik politikasında görünen bilgiler: hizmet sağlayıcı adı, iletişim e-postası, yetkili mahkeme şehri
+const LEGAL={name:'Eren',email:'eminerenapaydin@gmail.com',city:'Eskişehir'}; // Kullanım şartları ve gizlilik politikasında görünen bilgiler: hizmet sağlayıcı adı, iletişim e-postası, yetkili mahkeme şehri
 const VAPID='BHoDxccn7vLsG9VUXf41tlqVDe5x-akVsd1KsINqBRSrjnNC5K4y09mGH3n-FH1zNik9FCOjzFjL6jL6PGmK6mY'; // anlık bildirimler için herkese açık anahtar (gizli anahtar sunucuda kalır)
 let CLOUD=!!(/^https:\/\/[a-z0-9]+\.supabase\.co\/?$/.test(CFG.url)&&CFG.key&&window.supabase);
 let sb=null,UID=null,PRIV={share_feed:false,show_open:false,show_closed:false};
